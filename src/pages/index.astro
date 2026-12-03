@@ -1,47 +1,700 @@
 ---
-// imports
-import "bootstrap/dist/css/bootstrap.min.css";
-import bootstrap from "bootstrap/dist/js/bootstrap.bundle.min.js?url";
-import '../scss/index.scss';
-
-// Component Imports
 import MainHead from '../components/MainHead.astro';
-import Navbar from '../components/Navbar.astro';
-import Particles from '../components/Particles.astro';
 
-// Constants
-const { title = 'Exploration Lab' } = Astro.props;
+const navIcons = [
+  { label: 'About', href: '/about', iconSrc: '/img/about.png', type: 'img' as const },
+  { label: 'Research', href: '/research-areas', iconSrc: '/img/testtube.png', type: 'img' as const },
+  { label: 'Publications', href: '/publications', type: 'publications' as const },
+  { label: 'Explorers', href: '/explorers', iconSrc: '/img/team.png', type: 'img' as const },
+  { label: 'News', href: '/news', iconSrc: '/img/news.png', type: 'img' as const },
+  { label: 'Courses', href: '/courses', type: 'courses' as const },
+  { label: 'Gallery', href: '/gallery', type: 'gallery' as const },
+  { label: 'Openings', href: '/openings', iconSrc: '/img/openings.png', type: 'img' as const },
+  { label: 'Contact', href: '/contact', iconSrc: '/img/contact.png', type: 'img' as const },
+];
 ---
 
 <html lang="en">
-	<head>
-		<MainHead />
-		<script is:inline id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3.0.1/es5/tex-mml-chtml.js"></script>
-	</head>
-	<body>
-		<div id="particles-js">
-			<div id="particles">
-				<div class="container">
-					<div id="homepage-content" style="display: none">
-						<h1 id="index-title">
-							<span style="color: #00d">{"\\(\\mathop{\\mathbb{E}}\\)"}</span>{"\\(\\mathbf{xploration}\\) "}<span style="color: #d00">{"\\(\\mathcal{L}\\)"}</span>{"\\(\\mathbf{ab}\\)"}
-						</h1>
-						<div>
-							<img style="z-index: 2; position: relative" src="img/logo3.png" width="200px">
-						</div>
-						<div>
-							<h3 style="margin-bottom: 8ch"><span style="z-index: 1; position: relative; background-color: white; padding: 8px 2px; font-weight:300;">Exploring Truth via Data</span></h3>
-						</div>
-						<a style="z-index: 1; position: relative" type="button" class="btn btn-lg" href="/about"><img style="width: 4ch" src="/img/about.png"><br>About</a>
-						<a style="z-index: 1; position: relative" type="button" class="btn btn-lg" href="/research-areas"><img style="width: 4ch" src="/img/testtube.png"><br>Research</a>
-						<a style="z-index: 1; position: relative" type="button" class="btn btn-lg" href="/news"><img style="width: 4ch" src="/img/news.png"><br>News</a>
-						<a style="z-index: 1; position: relative" type="button" class="btn btn-lg" href="/explorers"><img style="width: 4ch" src="/img/team.png"><br>Explorers</a>
-						<a style="z-index: 1; position: relative" type="button" class="btn btn-lg" href="/openings"><img style="width: 4ch" src="/img/openings.png"><br>Openings</a>
-						<a style="z-index: 1; position: relative" type="button" class="btn btn-lg" href="/contact"><img style="width: 4ch" src="/img/contact.png"><br>Contact</a>
-					</div>
-				</div>
-			</div>
-		</div>
-		<Particles />
-	</body>
+  <head>
+    <MainHead
+      title="Exploration Lab"
+      description="Exploration Lab, Department of Computer Science and Engineering, IIT Kanpur — Exploring Truth via Data."
+      includeFonts={false}
+    />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/mathjax@3.0.1/es5/tex-mml-chtml.js" />
+    <script
+      is:inline
+      id="MathJax-script"
+      async
+      src="https://cdn.jsdelivr.net/npm/mathjax@3.0.1/es5/tex-mml-chtml.js"
+    ></script>
+    <style is:global>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        background-color: var(--bg-canvas);
+        color: var(--ink-primary);
+      }
+
+      /* Corner Dark Mode Toggle aligned visually with Navbar theme button */
+      .landing-theme-toggle {
+        position: fixed;
+        top: 1.25rem;
+        right: 1.5rem;
+        z-index: 20;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        background-color: var(--bg-canvas);
+        color: var(--ink-secondary);
+        cursor: pointer;
+        transition:
+          color var(--duration-fast) var(--ease-out),
+          border-color var(--duration-fast) var(--ease-out),
+          background-color var(--duration-fast) var(--ease-out);
+      }
+
+      .landing-theme-toggle:hover {
+        color: var(--accent-primary);
+        border-color: var(--accent-primary);
+        background-color: var(--bg-subtle);
+      }
+
+      .landing-theme-toggle .icon-sun {
+        display: none;
+      }
+
+      .landing-theme-toggle .icon-moon {
+        display: block;
+      }
+
+      html.dark .landing-theme-toggle .icon-sun {
+        display: block;
+      }
+
+      html.dark .landing-theme-toggle .icon-moon {
+        display: none;
+      }
+
+      /* Fullscreen Particle Canvas + Centered Layout matching Exploration-Lab.github.io */
+      #particles-js {
+        position: relative;
+        width: 100%;
+        min-height: 100vh;
+        overflow-x: hidden;
+        display: grid;
+        place-items: center;
+        background-color: var(--bg-canvas);
+        transition: background-color 150ms ease;
+      }
+
+      .particles-js-canvas-el {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        z-index: 1;
+      }
+
+      #particles {
+        position: relative;
+        z-index: 2;
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        max-width: min(1120px, 100vw);
+        margin: auto;
+        padding: 2rem 1.25rem;
+        text-align: center;
+        pointer-events: none;
+      }
+
+      #homepage-content {
+        min-width: 0;
+        max-width: 100%;
+        opacity: 0;
+        transition: opacity 220ms ease;
+      }
+
+      #homepage-content.is-ready {
+        opacity: 1;
+      }
+
+      /* Exact MathJax / TeX Title Sizing from src/scss/index.scss (scaled safely on narrow mobile viewports) */
+      #index-title {
+        font-family: 'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif;
+        font-size: clamp(23px, 7.6vw, 40px);
+        font-weight: 700;
+        line-height: 1.15;
+        letter-spacing: -0.01em;
+        color: #212529;
+        margin: 0 0 0.45rem 0;
+        position: relative;
+        z-index: 2;
+        white-space: nowrap;
+        max-width: 100%;
+      }
+
+      @media screen and (min-width: 520px) {
+        #index-title {
+          font-size: clamp(42px, 8.5vw, 100px);
+        }
+      }
+
+      /* Prevent MathJax CHTML inline containers from introducing line breaks or extra vertical shift */
+      #index-title mjx-container {
+        display: inline-block !important;
+        margin: 0 !important;
+        vertical-align: baseline !important;
+      }
+
+      .math-e {
+        color: #0000dd;
+      }
+
+      .math-l {
+        color: #dd0000;
+      }
+
+      .math-word {
+        color: #212529;
+      }
+
+      html.dark #index-title,
+      html.dark .math-word {
+        color: #f1f5f9;
+      }
+
+      html.dark .math-e {
+        color: #60a5fa;
+      }
+
+      html.dark .math-l {
+        color: #f87171;
+      }
+
+      /* Original Centered Logo (clean un-matted dark variant in Dark Mode with no white border or halo) */
+      .landing-logo-wrap {
+        position: relative;
+        z-index: 2;
+        display: inline-block;
+        margin-top: 0.25rem;
+        margin-bottom: 0.2rem;
+      }
+
+      .landing-logo-wrap img {
+        width: clamp(148px, 38vw, 200px);
+        height: auto;
+        margin-inline: auto;
+      }
+
+      .landing-logo-light {
+        display: block;
+      }
+
+      .landing-logo-dark {
+        display: none;
+      }
+
+      html.dark .landing-logo-light {
+        display: none;
+      }
+
+      html.dark .landing-logo-dark {
+        display: block;
+      }
+
+      /* Original Centered Motto */
+      .landing-motto-row {
+        margin: 0 0 6.5ch 0;
+      }
+
+      @media screen and (max-width: 719px) {
+        .landing-motto-row {
+          margin-bottom: 3.5ch;
+        }
+      }
+
+      .landing-motto {
+        position: relative;
+        z-index: 2;
+        display: inline-block;
+        background-color: var(--bg-canvas);
+        color: #212529;
+        padding: 8px 6px;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        font-size: clamp(1.125rem, 1.8vw, 1.65rem);
+        font-weight: 300;
+        line-height: 1.3;
+        letter-spacing: 0.005em;
+        transition: background-color 150ms ease, color 150ms ease;
+      }
+
+      html.dark .landing-motto {
+        color: #e2e8f0;
+      }
+
+      /* Unboxed Bottom Icon Bar Matching Original Index Links */
+      .landing-icon-nav {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 1.25rem 0.35rem;
+        pointer-events: auto;
+      }
+
+      .landing-icon-btn {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 0.5rem 0.9rem;
+        min-width: 76px;
+        min-height: 44px;
+        border-radius: var(--radius-md);
+        color: #212529;
+        text-decoration: none;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        font-size: 1.0625rem;
+        font-weight: 400;
+        line-height: 1.4;
+        transition:
+          color var(--duration-fast) var(--ease-out),
+          transform var(--duration-fast) var(--ease-out);
+      }
+
+      .landing-icon-btn:hover {
+        color: #000000;
+        transform: translateY(-2px);
+      }
+
+      html.dark .landing-icon-btn {
+        color: #e2e8f0;
+      }
+
+      html.dark .landing-icon-btn:hover {
+        color: #ffffff;
+      }
+
+      .landing-icon-btn__img {
+        width: 4ch;
+        height: 4ch;
+        object-fit: contain;
+        margin-bottom: 0.45rem;
+        transition: filter 150ms ease;
+      }
+
+      html.dark .landing-icon-btn__img {
+        filter: invert(1) brightness(0.92);
+      }
+
+      .landing-icon-btn__svg {
+        width: 4ch;
+        height: 4ch;
+        margin-bottom: 0.45rem;
+        color: inherit;
+      }
+
+      .landing-icon-btn__label {
+        white-space: nowrap;
+      }
+
+      @media screen and (max-width: 600px) {
+        .landing-theme-toggle {
+          top: 0.75rem;
+          right: 0.75rem;
+          width: 38px;
+          height: 38px;
+        }
+
+        #particles {
+          padding: 3.5rem 0.85rem 1.75rem;
+        }
+
+        .landing-motto-row {
+          margin-bottom: 2.25rem;
+        }
+
+        .landing-icon-nav {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 0.65rem 0.25rem;
+          max-width: 340px;
+          margin-inline: auto;
+        }
+
+        .landing-icon-btn {
+          padding: 0.4rem 0.25rem;
+          font-size: 0.875rem;
+          min-width: 0;
+          width: 100%;
+        }
+
+        .landing-icon-btn__img,
+        .landing-icon-btn__svg {
+          width: 3.1ch;
+          height: 3.1ch;
+          margin-bottom: 0.35rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <button
+      type="button"
+      class="landing-theme-toggle"
+      id="landing-theme-toggle-btn"
+      aria-label="Toggle dark mode"
+      title="Switch light / dark theme"
+    >
+      <svg
+        class="icon-moon"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+      </svg>
+      <svg
+        class="icon-sun"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+      </svg>
+    </button>
+
+    <main id="particles-js">
+      <canvas id="hero-particles-canvas" class="particles-js-canvas-el" aria-hidden="true"></canvas>
+
+      <div id="particles">
+        <div id="homepage-content">
+          <h1 id="index-title" aria-label="Exploration Lab">
+            <span class="math-e">{"\\(\\mathop{\\mathbb{E}}\\)"}</span><span class="math-word">{"\\(\\mathbf{xploration}\\)"}</span>{" "}
+            <span class="math-l">{"\\(\\mathcal{L}\\)"}</span><span class="math-word">{"\\(\\mathbf{ab}\\)"}</span>
+          </h1>
+
+          <div class="landing-logo-wrap">
+            <img src="/img/logo3.png" alt="Exploration Lab emblem" width="200" class="landing-logo-light" />
+            <img src="/img/logo3-dark.png" alt="Exploration Lab emblem" width="200" class="landing-logo-dark" />
+          </div>
+
+          <div class="landing-motto-row">
+            <span class="landing-motto">Exploring Truth via Data</span>
+          </div>
+
+          <nav class="landing-icon-nav" aria-label="Exploration Lab sections">
+            {navIcons.map((item) => (
+              <a href={item.href} class="landing-icon-btn">
+                {item.type === 'img' && (
+                  <img src={item.iconSrc} alt="" class="landing-icon-btn__img" aria-hidden="true" />
+                )}
+                {item.type === 'publications' && (
+                  <svg
+                    class="landing-icon-btn__svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.45"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="8" y1="13" x2="16" y2="13" />
+                    <line x1="8" y1="17" x2="16" y2="17" />
+                    <line x1="8" y1="9" x2="10" y2="9" />
+                  </svg>
+                )}
+                {item.type === 'courses' && (
+                  <svg
+                    class="landing-icon-btn__svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.45"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                  </svg>
+                )}
+                {item.type === 'gallery' && (
+                  <svg
+                    class="landing-icon-btn__svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.45"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="4" width="18" height="16" rx="2" ry="2" />
+                    <circle cx="8.5" cy="9.5" r="1.5" />
+                    <polyline points="21 15 16 10 5 20" />
+                  </svg>
+                )}
+                <span class="landing-icon-btn__label">{item.label}</span>
+              </a>
+            ))}
+          </nav>
+        </div>
+      </div>
+    </main>
+
+    <script is:inline>
+      /* Dark Mode Toggle synchronized with el-theme across all pages */
+      (function () {
+        var btn = document.getElementById('landing-theme-toggle-btn');
+        if (!btn) return;
+
+        function syncAria() {
+          var isDark = document.documentElement.classList.contains('dark');
+          btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+          btn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+        }
+
+        syncAria();
+
+        btn.addEventListener('click', function () {
+          var nextDark = !document.documentElement.classList.contains('dark');
+          document.documentElement.classList.toggle('dark', nextDark);
+          try {
+            localStorage.setItem('el-theme', nextDark ? 'dark' : 'light');
+          } catch (e) {}
+          syncAria();
+        });
+      })();
+
+      /* Reveal title cleanly after MathJax typesets (with safety timeout so offline/slow environments still reveal) */
+      (function () {
+        var content = document.getElementById('homepage-content');
+        if (!content) return;
+
+        function showContent() {
+          content.classList.add('is-ready');
+        }
+
+        var fallbackTimer = window.setTimeout(showContent, 500);
+
+        function waitMathJax() {
+          if (window.MathJax && window.MathJax.startup && window.MathJax.startup.promise) {
+            window.MathJax.startup.promise
+              .then(function () {
+                window.clearTimeout(fallbackTimer);
+                showContent();
+              })
+              .catch(showContent);
+          } else {
+            window.setTimeout(function () {
+              if (window.MathJax && window.MathJax.startup && window.MathJax.startup.promise) {
+                waitMathJax();
+              }
+            }, 80);
+          }
+        }
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', waitMathJax);
+        } else {
+          waitMathJax();
+        }
+      })();
+
+      /* Interactive Particle Network matching original Exploration-Lab.github.io (with Dark Mode + Reduced Motion) */
+      (function () {
+        var heroEl = document.getElementById('particles-js');
+        var canvas = document.getElementById('hero-particles-canvas');
+        if (!heroEl || !canvas) return;
+        var ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var width = 0;
+        var height = 0;
+        var particles = [];
+        var mouse = { x: null, y: null, active: false };
+        var rafId = null;
+        var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        function getPalette() {
+          var isDark = document.documentElement.classList.contains('dark');
+          return isDark
+            ? { dot: 'rgba(160, 174, 192, 0.55)', lineRgb: '148, 163, 184', lineAlpha: 0.25 }
+            : { dot: 'rgba(130, 130, 130, 0.55)', lineRgb: '120, 120, 120', lineAlpha: 0.3 };
+        }
+
+        function createParticle(x, y) {
+          var speed = 0.6 + Math.random() * 0.7;
+          var angle = Math.random() * Math.PI * 2;
+          return {
+            x: typeof x === 'number' ? x : Math.random() * width,
+            y: typeof y === 'number' ? y : Math.random() * height,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            r: 2 + Math.random() * 1.2,
+          };
+        }
+
+        function initParticles() {
+          var targetCount = Math.max(26, Math.min(90, Math.round((width * height) / 14000)));
+          particles = [];
+          for (var i = 0; i < targetCount; i++) {
+            particles.push(createParticle());
+          }
+        }
+
+        function resizeCanvas() {
+          var rect = heroEl.getBoundingClientRect();
+          width = Math.max(320, Math.round(rect.width));
+          height = Math.max(400, Math.round(rect.height));
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = width * dpr;
+          canvas.height = height * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          if (particles.length === 0) {
+            initParticles();
+          } else {
+            for (var i = 0; i < particles.length; i++) {
+              if (particles[i].x > width) particles[i].x = Math.random() * width;
+              if (particles[i].y > height) particles[i].y = Math.random() * height;
+            }
+          }
+          if (reducedMotion) renderFrame(false);
+        }
+
+        function renderFrame(stepPhysics) {
+          ctx.clearRect(0, 0, width, height);
+          var palette = getPalette();
+          var linkDist = 150;
+          var repulseDist = 135;
+
+          if (stepPhysics) {
+            for (var i = 0; i < particles.length; i++) {
+              var p = particles[i];
+              if (mouse.active && mouse.x !== null && mouse.y !== null) {
+                var dxm = p.x - mouse.x;
+                var dym = p.y - mouse.y;
+                var dm = Math.sqrt(dxm * dxm + dym * dym);
+                if (dm > 0 && dm < repulseDist) {
+                  var force = (repulseDist - dm) / repulseDist;
+                  p.x += (dxm / dm) * force * 3.5;
+                  p.y += (dym / dm) * force * 3.5;
+                }
+              }
+
+              p.x += p.vx;
+              p.y += p.vy;
+
+              if (p.x < 0) p.x += width;
+              if (p.x > width) p.x -= width;
+              if (p.y < 0) p.y += height;
+              if (p.y > height) p.y -= height;
+            }
+          }
+
+          for (var a = 0; a < particles.length; a++) {
+            var pa = particles[a];
+            for (var b = a + 1; b < particles.length; b++) {
+              var pb = particles[b];
+              var dx = pa.x - pb.x;
+              var dy = pa.y - pb.y;
+              var dist = Math.sqrt(dx * dx + dy * dy);
+              if (dist < linkDist) {
+                var opacity = ((1 - dist / linkDist) * palette.lineAlpha).toFixed(3);
+                ctx.strokeStyle = 'rgba(' + palette.lineRgb + ', ' + opacity + ')';
+                ctx.lineWidth = 0.85;
+                ctx.beginPath();
+                ctx.moveTo(pa.x, pa.y);
+                ctx.lineTo(pb.x, pb.y);
+                ctx.stroke();
+              }
+            }
+          }
+
+          ctx.fillStyle = palette.dot;
+          for (var k = 0; k < particles.length; k++) {
+            var pt = particles[k];
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        function animate() {
+          renderFrame(true);
+          rafId = window.requestAnimationFrame(animate);
+        }
+
+        heroEl.addEventListener('mousemove', function (e) {
+          var rect = heroEl.getBoundingClientRect();
+          mouse.x = e.clientX - rect.left;
+          mouse.y = e.clientY - rect.top;
+          mouse.active = true;
+        });
+
+        heroEl.addEventListener('mouseleave', function () {
+          mouse.active = false;
+        });
+
+        heroEl.addEventListener('click', function (e) {
+          if (e.target && e.target.closest && e.target.closest('a, button')) return;
+          var rect = heroEl.getBoundingClientRect();
+          var cx = e.clientX - rect.left;
+          var cy = e.clientY - rect.top;
+          for (var i = 0; i < 4; i++) {
+            if (particles.length >= 110) particles.shift();
+            particles.push(createParticle(cx, cy));
+          }
+          if (reducedMotion) renderFrame(false);
+        });
+
+        if ('MutationObserver' in window) {
+          new MutationObserver(function () {
+            if (reducedMotion) renderFrame(false);
+          }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        if (reducedMotion) {
+          renderFrame(false);
+        } else {
+          if (rafId !== null) window.cancelAnimationFrame(rafId);
+          rafId = window.requestAnimationFrame(animate);
+        }
+      })();
+    </script>
+  </body>
 </html>

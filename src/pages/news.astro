@@ -1,82 +1,171 @@
 ---
-// Component Imports
 import MainHead from '../components/MainHead.astro';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
-// Constants
-const newsItems = [
-    { title: "Visited Deaf and Envision School, Kanpur", date: "2024-12-06", photo: "/img/News/school-visit.jpg" },
-    { title: "Conducted Workshop on Indian Sign Language", date: "September 2024 to November 2024", photo: "/img/EL-Gallary/signlanguage.jpg" },
-    { title: "Group Attended ACL-2024 Conference", date: "August 2024", photo: "" }
-];
+import { placeholderNews } from '../data/placeholders';
+
+// Two placeholder items; the real news is loaded from the CMS (see the script below).
+const newsItems = placeholderNews;
 ---
+
 <html lang="en">
-<head>
-    <MainHead />
-    <style>
-        body {
-            font-family: 'Arial', sans-serif;
-            margin: 0;
-            padding: 0;
-            background-color: #f4f4f4;
+  <head>
+    <MainHead
+      title="News — Exploration Lab, IIT Kanpur"
+      description="Announcements, outreach visits, workshops, and conference updates from Exploration Lab at IIT Kanpur."
+    />
+    <style is:global>
+      .news-timeline {
+        display: flex;
+        flex-direction: column;
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .news-item {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.25rem 2.5rem;
+        padding-block: 2.25rem;
+        border-bottom: 1px solid var(--border-hairline);
+        align-items: start;
+      }
+
+      @media (min-width: 768px) {
+        .news-item {
+          grid-template-columns: 200px minmax(0, 1fr);
         }
-        .custom-container {
-            padding: 2rem;
-            max-width: 800px;
-            margin: 0 auto;
-            background: #ffffff;
-            border-radius: 8px;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-        }
-        h1 {
-            text-align: center;
-            color: #2c3e50;
-            margin-bottom: 1rem;
-        }
-        .news-card {
-            margin-bottom: 1.5rem;
-            padding: 1rem;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            background-color: #f9f9f9;
-            display: flex;
-            flex-direction: column;
-            gap: 1rem; /* Space between elements */
-        }
-        .news-photo img {
-            width: 100%; /* Responsive width */
-            max-height: 250px; /* Limit height */
-            object-fit: contain; /* Maintain aspect ratio */
-            border-radius: 8px; /* Rounded corners for the image */
-        }
-        .news-card h3 {
-            margin: 0 0 0.5rem;
-            color: #2c3e50;
-            font-size: 1.2rem;
-        }
-        .news-card p {
-            margin: 0;
-            font-size: 0.9rem;
-            color: #7f8c8d;
-        }
+      }
+
+      .news-item__date {
+        font-family: var(--font-mono);
+        font-size: 0.875rem;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .news-item__cat {
+        display: block;
+        color: var(--accent-red);
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+      }
+
+      .news-item__title {
+        font-size: 1.375rem;
+        margin-bottom: 0.65rem;
+        color: var(--ink-primary);
+      }
+
+      .news-item__body {
+        font-size: 0.96875rem;
+        line-height: 1.7;
+        color: var(--ink-secondary);
+        max-width: 66ch;
+        margin-bottom: 1.125rem;
+      }
+
+      .news-item__body:last-child {
+        margin-bottom: 0;
+      }
+
+      .news-item__photo {
+        max-width: 580px;
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-surface);
+      }
+
+      .news-item__photo img {
+        width: 100%;
+        max-height: 360px;
+        object-fit: cover;
+      }
     </style>
-</head>
-<body>
+  </head>
+  <body>
     <Navbar active="news" />
-    <div class="custom-container">
-        <h1>News</h1>
-        {newsItems.map((item) => (
-            <div class="news-card">
-                {item.photo && (
-                    <div class="news-photo">
-                        <img src={item.photo} alt={item.title} />
-                    </div>
-                )}
-                <h3>{item.title}</h3>
-                <p>Date: {item.date}</p>
-            </div>
-        ))}
-    </div>
+
+    <main>
+      <section class="page-header">
+        <div class="el-container">
+          <div class="page-header__kicker">
+            <span class="page-header__accent-dot">News</span>
+            <span aria-hidden="true">·</span>
+            <span>Lab Updates &amp; Announcements</span>
+          </div>
+          <h1 class="page-header__title">News</h1>
+          <p class="page-header__lead">
+            Chronological announcements, outreach initiatives, workshops, and conference participation from Exploration Lab.
+          </p>
+        </div>
+      </section>
+
+      <section class="el-section">
+        <div class="el-container">
+          <div class="news-timeline" id="news-timeline" data-cms-list>
+            {newsItems.map((item) => {
+              const fullCopy = item.summary;
+              const hasPhoto = Boolean(item.photo && item.photo.trim() !== '');
+              return (
+                <article class="news-item" id={item.id}>
+                  <div class="news-item__date">
+                    <span class="news-item__cat">{item.category}</span>
+                    <span>{item.date}</span>
+                  </div>
+                  <div>
+                    <h2 class="news-item__title">{item.title}</h2>
+                    {fullCopy && <p class="news-item__body">{fullCopy}</p>}
+                    {hasPhoto && (
+                      <div class="news-item__photo">
+                        <img src={item.photo} alt={item.title} loading="lazy" />
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    </main>
+
     <Footer />
-</body>
+
+    <script>
+      import { fetchCollectionOrdered } from '../lib/firebase-public';
+      import { escHtml, isFilled } from '../lib/cms-sync';
+
+      async function syncNewsFromCms() {
+        try {
+          const items = await fetchCollectionOrdered<any>('news');
+          if (!items.length) return;
+          const timeline = document.getElementById('news-timeline');
+          if (!timeline) return;
+
+          timeline.innerHTML = items
+            .map((item) => {
+              const bodyCopy = isFilled(item.details) ? item.details : item.summary;
+              return `
+                <article class="news-item" id="${escHtml(item.id)}">
+                  <div class="news-item__date">
+                    <span class="news-item__cat">${escHtml(item.category)}</span>
+                    <span>${escHtml(item.date)}</span>
+                  </div>
+                  <div>
+                    <h2 class="news-item__title">${escHtml(item.title)}</h2>
+                    ${isFilled(bodyCopy) ? `<p class="news-item__body">${escHtml(bodyCopy)}</p>` : ''}
+                    ${isFilled(item.photo) ? `<div class="news-item__photo"><img src="${escHtml(item.photo)}" alt="${escHtml(item.title)}" loading="lazy" /></div>` : ''}
+                  </div>
+                </article>`;
+            })
+            .join('');
+        } catch {
+          // Retain static news items on failure
+        }
+      }
+
+      syncNewsFromCms();
+    </script>
+  </body>
 </html>

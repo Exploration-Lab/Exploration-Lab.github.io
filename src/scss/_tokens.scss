@@ -1,0 +1,74 @@
+// Exploration Lab — Modern Academic Design Tokens (Light Default + Dark Navy Mode)
+// White/Light Canvas in Light Mode · Dark Navy Canvas in Dark Mode · Cobalt Primary · Restrained Red Accent
+
+:root {
+  color-scheme: light;
+
+  // Backgrounds & Surfaces
+  --bg-canvas: #ffffff;
+  --bg-subtle: #f8fafc;
+  --bg-surface: #f1f5f9;
+  --bg-elevated: #ffffff;
+
+  // Typography Colors
+  --ink-primary: #0f172a;
+  --ink-secondary: #334155;
+  --ink-muted: #64748b;
+
+  // Borders & Hairlines
+  --border-hairline: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  // Primary & Accent Colors (Navy, Cobalt Blue, Restrained Red)
+  --accent-primary: #1d4ed8;
+  --accent-primary-hover: #1e3a8a;
+  --accent-primary-soft: rgba(29, 78, 216, 0.08);
+  --accent-navy: #0f172a;
+  --accent-red: #b91c1c;
+  --accent-red-soft: rgba(185, 28, 28, 0.08);
+
+  // Typography Families (2+1 System)
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Public Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  // Spatial Scale
+  --container-max: 1180px;
+  --prose-max: 68ch;
+  --nav-height: 68px;
+
+  // Restrained Geometry & Elevation
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --shadow-subtle: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.04);
+
+  // Motion
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 160ms;
+}
+
+html.dark {
+  color-scheme: dark;
+
+  --bg-canvas: #080f1e;
+  --bg-subtle: #0d172b;
+  --bg-surface: #13203b;
+  --bg-elevated: #0f1a30;
+
+  --ink-primary: #f1f5f9;
+  --ink-secondary: #cbd5e1;
+  --ink-muted: #94a3b8;
+
+  --border-hairline: #1e2d4a;
+  --border-strong: #2c4066;
+
+  --accent-primary: #60a5fa;
+  --accent-primary-hover: #93c5fd;
+  --accent-primary-soft: rgba(96, 165, 250, 0.14);
+  --accent-navy: #e2e8f0;
+  --accent-red: #f87171;
+  --accent-red-soft: rgba(248, 113, 113, 0.14);
+
+  --shadow-subtle: 0 1px 2px rgba(2, 6, 23, 0.4), 0 6px 18px rgba(2, 6, 23, 0.35);
+}

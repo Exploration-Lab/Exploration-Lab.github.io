@@ -3,16 +3,21 @@
   "type": "module",
   "version": "0.0.1",
   "scripts": {
-    "dev": "astro dev",
-    "start": "astro dev",
+    "dev": "astro dev --port 3000 --host 0.0.0.0",
+    "start": "astro preview --port 3000 --host 0.0.0.0",
     "host": "astro dev --host",
     "build": "astro build",
-    "preview": "astro preview",
+    "preview": "astro preview --port 3000 --host 0.0.0.0",
+    "lint": "astro build",
     "astro": "astro"
   },
   "dependencies": {
     "astro": "^3.4.4",
-    "bootstrap": "^5.3.2",
+    "firebase": "^13.4.0",
     "sass": "^1.69.5"
+  },
+  "devDependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "eslint": "^10.15.0"
   }
 }

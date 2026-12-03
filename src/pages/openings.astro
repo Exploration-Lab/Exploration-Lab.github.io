@@ -1,23 +1,197 @@
 ---
-// Component Imports
 import MainHead from '../components/MainHead.astro';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
-// Constants
-const { title = 'Openings' } = Astro.props;
+import { placeholderOpenings } from '../data/placeholders';
+
+// Two placeholder tracks; the real openings are loaded from the CMS (see the script below).
+const tracks = placeholderOpenings.map((o) => ({
+  title: o.title,
+  status: `${o.track} · ${o.status}`,
+  detail: o.description,
+}));
 ---
 
 <html lang="en">
-	<head>
-		<MainHead />
-	</head>
-	<body>
-		<Navbar active="openings" />
-        <div class="custom-container">
+  <head>
+    <MainHead
+      title="Openings — Exploration Lab, IIT Kanpur"
+      description="Prospective PhD, MS/MTech, BTech, and research opportunities at Exploration Lab, CSE, IIT Kanpur."
+    />
+    <style is:global>
+      .status-banner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.25rem 1.5rem;
+        background-color: var(--bg-subtle);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+        margin-bottom: 2.5rem;
+      }
 
-            <h1>{title}</h1>
-			<p> Coming soon...... </p>
+      .status-banner__label {
+        font-family: var(--font-mono);
+        font-size: 0.78125rem;
+        color: var(--accent-red);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.25rem;
+      }
+
+      .status-banner__text {
+        margin: 0;
+        font-weight: 600;
+        color: var(--ink-primary);
+      }
+
+      .tracks-list {
+        border-top: 1px solid var(--border-hairline);
+        margin-bottom: 2.5rem;
+      }
+
+      .track-row {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.5rem 2rem;
+        padding-block: 1.5rem;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      @media (min-width: 768px) {
+        .track-row {
+          grid-template-columns: 280px 1fr;
+        }
+      }
+
+      .track-row__title {
+        font-size: 1.125rem;
+        margin-bottom: 0.25rem;
+      }
+
+      .track-row__status {
+        font-family: var(--font-mono);
+        font-size: 0.8125rem;
+        color: var(--ink-muted);
+      }
+
+      .track-row__detail {
+        margin: 0;
+        font-size: 0.96875rem;
+        line-height: 1.65;
+        color: var(--ink-secondary);
+      }
+    </style>
+  </head>
+  <body>
+    <Navbar active="openings" />
+
+    <main>
+      <section class="page-header">
+        <div class="el-container">
+          <div class="page-header__kicker">
+            <span class="page-header__accent-dot">Openings</span>
+            <span aria-hidden="true">·</span>
+            <span>Join Exploration Lab</span>
+          </div>
+          <h1 class="page-header__title">Openings</h1>
+          <p class="page-header__lead">
+            Information for prospective PhD, MS/MTech, BTech, and internship applicants interested in joining Exploration Lab at IIT Kanpur.
+          </p>
         </div>
-		<Footer />
-	</body>
+      </section>
+
+      <section class="el-section">
+        <div class="el-container">
+          <div class="status-banner" id="openings-status-banner">
+            <div>
+              <div class="status-banner__label" id="openings-status-label" data-cms-list>Current Status</div>
+              <p class="status-banner__text" id="openings-status-text" data-cms-list>Detailed opening listings are coming soon.</p>
+            </div>
+            <a href="mailto:ashutoshm@cse.iitk.ac.in" class="btn-academic btn-academic--primary">
+              Email Inquiries
+            </a>
+          </div>
+
+          <div class="tracks-list" id="openings-tracks-list" data-cms-list>
+            {tracks.map((track) => (
+              <div class="track-row">
+                <div>
+                  <h2 class="track-row__title">{track.title}</h2>
+                  <span class="track-row__status">{track.status}</span>
+                </div>
+                <p class="track-row__detail">{track.detail}</p>
+              </div>
+            ))}
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: center;">
+            <a href="/research-areas" class="btn-academic btn-academic--secondary">
+              Review Research Areas
+            </a>
+            <a href="/publications" class="link-more">
+              Read Recent Publications →
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <Footer />
+
+    <script>
+      import { fetchCollectionOrdered } from '../lib/firebase-public';
+      import { escHtml, isFilled } from '../lib/cms-sync';
+
+      async function syncOpeningsFromCms() {
+        try {
+          const openings = await fetchCollectionOrdered<any>('openings');
+          if (!openings.length) return;
+
+          const labelEl = document.getElementById('openings-status-label');
+          const textEl = document.getElementById('openings-status-text');
+          const listEl = document.getElementById('openings-tracks-list');
+          const openCount = openings.filter((o) =>
+            String(o.status || '').toLowerCase().includes('open')
+          ).length;
+
+          if (labelEl) labelEl.textContent = 'Current Status';
+          if (textEl) {
+            textEl.textContent =
+              openCount > 0
+                ? `${openCount} active opening(s) listed below.`
+                : `${openings.length} position track(s) listed below.`;
+          }
+          if (!listEl) return;
+
+          listEl.innerHTML = openings
+            .map((o) => {
+              const applyHref = isFilled(o.applyLink)
+                ? o.applyLink.includes('@') && !o.applyLink.startsWith('mailto:') && !o.applyLink.startsWith('http')
+                  ? `mailto:${o.applyLink}`
+                  : o.applyLink
+                : '';
+              return `
+                <div class="track-row">
+                  <div>
+                    <h2 class="track-row__title">${escHtml(o.title)}</h2>
+                    <span class="track-row__status">${escHtml(o.track)} · ${escHtml(o.status)}</span>
+                  </div>
+                  <div>
+                    <p class="track-row__detail">${escHtml(o.description || '')}</p>
+                    ${applyHref ? `<a href="${escHtml(applyHref)}" target="_blank" rel="noopener noreferrer" class="link-more" style="margin-top: 0.5rem;">Apply / More Details ↗</a>` : ''}
+                  </div>
+                </div>`;
+            })
+            .join('');
+        } catch {
+          // Retain static openings tracks on failure
+        }
+      }
+
+      syncOpeningsFromCms();
+    </script>
+  </body>
 </html>

@@ -1,108 +1,251 @@
 ---
-// Component Imports
 import MainHead from '../components/MainHead.astro';
 import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+import { placeholderGallery } from '../data/placeholders';
+import { GALLERY_SECTION_META, GALLERY_SECTION_ORDER } from '../data/gallery-sections';
 
-// Constants
-const title = 'Gallery';
-const gallerySections = [
-    {
-        title: "Research Events",
-        description: "Highlights from various research-focused events, workshops, and conferences.",
-        images: [
-            { path: '/img/EL-Gallary/group-pic.jpg', alt: 'Research Event 1' },
-            { path: '/img/EL-Gallary/group-pic.jpg', alt: 'Research Event 2' },
-            { path: '/img/EL-Gallary/group-pic.jpg', alt: 'Research Event 3' }
-        ]
-    },
-    {
-        title: "Workshops",
-        description: "Snapshots from workshops and training sessions.",
-        images: [
-            { path: '/img/EL-Gallary/group-pic.jpg', alt: 'Workshop 1' },
-            { path: '/img/EL-Gallary/group-pic.jpg', alt: 'Workshop 2' },
-            { path: '/img/EL-Gallary/group-pic.jpg', alt: 'Workshop 3' }
-        ]
-    },
-    {
-        title: "Outreach Programs",
-        description: "Memorable moments from community outreach and social impact programs.",
-        images: [
-            { path: '/img/EL-Gallary/group-pic.jpg', alt: 'Outreach 1' },
-            { path: '/img/EL-Gallary/group-pic.jpg', alt: 'Outreach 2' },
-            { path: '/img/EL-Gallary/group-pic.jpg', alt: 'Outreach 3' }
-        ]
-    }
-];
+// Two placeholder photos; the real gallery is loaded from the CMS (see the script below).
+const gallerySections = GALLERY_SECTION_ORDER.map((id) => ({
+  id,
+  ...GALLERY_SECTION_META[id],
+  images: placeholderGallery.filter((item) => item.section === id),
+})).filter((sec) => sec.images.length > 0);
 ---
-<html lang="en">
-<head>
-    <MainHead />
-    <style>
-        body {
-            font-family: 'Arial', sans-serif;
-            margin: 0;
-            padding: 0;
-            background-color: #f4f4f4;
-        }
-        .custom-container {
-            padding: 2rem;
-        }
-        h1 {
-            text-align: center;
-            color: #2c3e50;
-            margin-bottom: 1.5rem;
-        }
-        .gallery-section {
-            margin-bottom: 2rem;
-        }
-        .gallery-section h2 {
-            color: #3498db;
-            margin-bottom: 0.5rem;
-        }
-        .gallery-section p {
-            color: #7f8c8d;
-            margin-bottom: 1.5rem;
-        }
-        .gallery-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-            gap: 1rem;
-        }
-        .gallery-item {
-            border-radius: 8px;
-            overflow: hidden;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-        }
-        .gallery-item img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transition: transform 0.3s ease;
-        }
-        .gallery-item:hover img {
-            transform: scale(1.1);
-        }
-    </style>
-</head>
-<body>
-    <Navbar active="gallery" />
-    <div class="custom-container">
-        <h1>{title}</h1>
 
-        {gallerySections.map(section => (
-            <div class="gallery-section">
-                <h2>{section.title}</h2>
-                <p>{section.description}</p>
-                <div class="gallery-grid">
-                    {section.images.map(image => (
-                        <div class="gallery-item">
-                            <img src={image.path} alt={image.alt} />
-                        </div>
-                    ))}
+<html lang="en">
+  <head>
+    <MainHead
+      title="Gallery — Exploration Lab, IIT Kanpur"
+      description="Photographs from conferences, workshops, outreach visits, and lab gatherings at Exploration Lab, IIT Kanpur."
+    />
+    <style is:global>
+      .gallery-filters {
+        margin-bottom: 2.25rem;
+      }
+
+      .gallery-group {
+        margin-bottom: 3.25rem;
+      }
+
+      .gallery-group.is-hidden {
+        display: none;
+      }
+
+      .gallery-group__head {
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .gallery-group__head h2 {
+        margin-bottom: 0.35rem;
+      }
+
+      .gallery-group__head p {
+        margin: 0;
+        font-size: 0.9375rem;
+        color: var(--ink-muted);
+      }
+
+      .gallery-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.25rem;
+      }
+
+      @media (min-width: 600px) {
+        .gallery-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      @media (min-width: 960px) {
+        .gallery-grid {
+          grid-template-columns: repeat(3, 1fr);
+        }
+      }
+
+      .gallery-tile {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        text-align: left;
+        background-color: var(--bg-elevated);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+      }
+
+      .gallery-tile:hover {
+        border-color: var(--accent-primary);
+        box-shadow: var(--shadow-subtle);
+      }
+
+      .gallery-tile__img {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        background-color: var(--bg-surface);
+        transition: transform 240ms var(--ease-out);
+      }
+
+      .gallery-tile:hover .gallery-tile__img {
+        transform: scale(1.02);
+      }
+
+      .gallery-tile__cap {
+        padding: 0.75rem 1rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--ink-secondary);
+        border-top: 1px solid var(--border-hairline);
+      }
+    </style>
+  </head>
+  <body>
+    <Navbar active="gallery" />
+
+    <main>
+      <section class="page-header">
+        <div class="el-container">
+          <div class="page-header__kicker">
+            <span class="page-header__accent-dot">Gallery</span>
+            <span aria-hidden="true">·</span>
+            <span>Events, Workshops &amp; Lab Life</span>
+          </div>
+          <h1 class="page-header__title">Gallery</h1>
+          <p class="page-header__lead">
+            Photographs from conferences, workshops, community outreach visits, and lab gatherings at IIT Kanpur.
+          </p>
+        </div>
+      </section>
+
+      <section class="el-section">
+        <div class="el-container">
+          <div class="filter-bar gallery-filters" id="gallery-filters" role="group" aria-label="Filter gallery sections" data-cms-list>
+            <button type="button" class="filter-btn is-active" data-gallery-filter="all">
+              All Photos
+            </button>
+            {gallerySections.map((sec) => (
+              <button type="button" class="filter-btn" data-gallery-filter={sec.id}>
+                {sec.title} ({sec.images.length})
+              </button>
+            ))}
+          </div>
+
+          <div id="gallery-sections-wrap" data-cms-list>
+          {gallerySections.map((sec) => (
+            <section class="gallery-group" data-gallery-section={sec.id}>
+              <div class="gallery-group__head">
+                <h2>{sec.title}</h2>
+                <p>{sec.description}</p>
+              </div>
+              <div class="gallery-grid">
+                {sec.images.map((img) => (
+                  <figure class="gallery-tile">
+                    <img src={img.path} alt={img.alt} loading="lazy" class="gallery-tile__img" />
+                    <figcaption class="gallery-tile__cap">{img.caption}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            </section>
+          ))}
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <Footer />
+
+    <script>
+      import { fetchCollectionOrdered } from '../lib/firebase-public';
+      import { escHtml } from '../lib/cms-sync';
+      import { GALLERY_SECTION_META, GALLERY_SECTION_ORDER } from '../data/gallery-sections';
+
+      const filtersWrap = document.getElementById('gallery-filters');
+      const sectionsWrap = document.getElementById('gallery-sections-wrap');
+      let activeFilter = 'all';
+
+      function applyGalleryFilter(target: string) {
+        activeFilter = target;
+        if (filtersWrap) {
+          filtersWrap.querySelectorAll('[data-gallery-filter]').forEach((b) => {
+            b.classList.toggle('is-active', b.getAttribute('data-gallery-filter') === target);
+          });
+        }
+        document.querySelectorAll('[data-gallery-section]').forEach((sec) => {
+          sec.classList.toggle(
+            'is-hidden',
+            target !== 'all' && sec.getAttribute('data-gallery-section') !== target
+          );
+        });
+      }
+
+      if (filtersWrap) {
+        filtersWrap.addEventListener('click', (e) => {
+          const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-gallery-filter]');
+          if (!btn) return;
+          applyGalleryFilter(btn.getAttribute('data-gallery-filter') || 'all');
+        });
+      }
+
+      async function syncGalleryFromCms() {
+        try {
+          const items = await fetchCollectionOrdered<any>('gallery');
+          if (!items.length || !sectionsWrap) return;
+
+          const grouped = GALLERY_SECTION_ORDER
+            .map((id) => ({
+              id,
+              ...GALLERY_SECTION_META[id],
+              images: items.filter((it) => it.section === id),
+            }))
+            .filter((g) => g.images.length > 0);
+
+          if (filtersWrap) {
+            filtersWrap.innerHTML =
+              `<button type="button" class="filter-btn ${activeFilter === 'all' ? 'is-active' : ''}" data-gallery-filter="all">All Photos</button>` +
+              grouped
+                .map(
+                  (sec) =>
+                    `<button type="button" class="filter-btn ${activeFilter === sec.id ? 'is-active' : ''}" data-gallery-filter="${sec.id}">${escHtml(sec.title)} (${sec.images.length})</button>`
+                )
+                .join('');
+          }
+
+          sectionsWrap.innerHTML = grouped
+            .map(
+              (sec) => `
+              <section class="gallery-group" data-gallery-section="${sec.id}">
+                <div class="gallery-group__head">
+                  <h2>${escHtml(sec.title)}</h2>
+                  <p>${escHtml(sec.description)}</p>
                 </div>
-            </div>
-        ))}
-    </div>
-</body>
+                <div class="gallery-grid">
+                  ${sec.images
+                    .map(
+                      (img) => `
+                    <figure class="gallery-tile">
+                      <img src="${escHtml(img.path)}" alt="${escHtml(img.alt)}" loading="lazy" class="gallery-tile__img" />
+                      <figcaption class="gallery-tile__cap">${escHtml(img.caption)}</figcaption>
+                    </figure>`
+                    )
+                    .join('')}
+                </div>
+              </section>`
+            )
+            .join('');
+
+          applyGalleryFilter(activeFilter);
+        } catch {
+          // Retain static gallery on failure
+        }
+      }
+
+      syncGalleryFromCms();
+    </script>
+  </body>
 </html>

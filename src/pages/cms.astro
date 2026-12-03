@@ -1,0 +1,1703 @@
+---
+import MainHead from '../components/MainHead.astro';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<html lang="en">
+  <head>
+    <MainHead
+      title="CMS Admin — Exploration Lab, IIT Kanpur"
+      description="Authenticated content management dashboard for Exploration Lab website."
+    />
+    <style is:global>
+      .cms-gate-wrap {
+        max-width: 480px;
+        margin-inline: auto;
+      }
+
+      .cms-gate-card {
+        background-color: var(--bg-elevated);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+        padding: clamp(1.5rem, 3vw, 2.25rem);
+        box-shadow: var(--shadow-subtle);
+      }
+
+      .cms-gate-title {
+        font-size: 1.375rem;
+        margin-bottom: 0.45rem;
+      }
+
+      .cms-gate-subtitle {
+        font-size: 0.9375rem;
+        color: var(--ink-muted);
+        margin-bottom: 1.5rem;
+      }
+
+      .cms-gate-divider {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-block: 1.25rem;
+        color: var(--ink-muted);
+        font-size: 0.8125rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .cms-gate-divider::before,
+      .cms-gate-divider::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background-color: var(--border-hairline);
+      }
+
+      .cms-gate-feedback {
+        display: none;
+        margin-top: 1.25rem;
+        padding: 0.875rem 1rem;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--accent-primary);
+        background-color: var(--accent-primary-soft);
+        color: var(--ink-primary);
+        font-size: 0.875rem;
+        line-height: 1.5;
+      }
+
+      .cms-gate-feedback.is-visible {
+        display: block;
+      }
+
+      .cms-gate-feedback.is-error {
+        border-color: var(--accent-red);
+        background-color: var(--accent-red-soft);
+      }
+
+      .cms-gate-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        margin-top: 0.85rem;
+      }
+
+      .cms-auth-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem 1.25rem;
+        background-color: var(--bg-subtle);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+        margin-bottom: 1.75rem;
+      }
+
+      .cms-auth-status {
+        font-size: 0.9375rem;
+        color: var(--ink-secondary);
+      }
+
+      .cms-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 1.75rem;
+      }
+
+      .cms-workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2rem;
+        align-items: start;
+      }
+
+      @media (min-width: 1024px) {
+        .cms-workspace {
+          grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+        }
+      }
+
+      .cms-panel {
+        min-width: 0;
+        background-color: var(--bg-elevated);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+        padding: clamp(1rem, 3vw, 1.5rem);
+      }
+
+      .cms-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .cms-item {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.875rem 1rem;
+        background-color: var(--bg-subtle);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+      }
+
+      .cms-item__main {
+        min-width: 0;
+        flex: 1 1 240px;
+      }
+
+      .cms-item__title {
+        font-weight: 600;
+        color: var(--ink-primary);
+        margin-bottom: 0.2rem;
+        overflow-wrap: anywhere;
+      }
+
+      .cms-item__meta {
+        font-family: var(--font-mono);
+        font-size: 0.78125rem;
+        color: var(--ink-muted);
+        overflow-wrap: anywhere;
+      }
+
+      .cms-item__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+      }
+
+      .cms-mini-btn {
+        min-height: 32px;
+        padding: 0.25rem 0.6rem;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        background-color: var(--bg-elevated);
+        color: var(--ink-primary);
+        font-size: 0.78125rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .cms-mini-btn:hover:not(:disabled) {
+        border-color: var(--accent-primary);
+        color: var(--accent-primary);
+      }
+
+      .cms-mini-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .cms-mini-btn--danger:hover:not(:disabled) {
+        border-color: var(--accent-red);
+        color: var(--accent-red);
+      }
+
+      .cms-form {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .cms-field label {
+        display: block;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--ink-primary);
+        margin-bottom: 0.35rem;
+      }
+
+      .cms-field input,
+      .cms-field select,
+      .cms-field textarea {
+        width: 100%;
+        padding: 0.55rem 0.75rem;
+        font-family: var(--font-sans);
+        font-size: 0.9375rem;
+        color: var(--ink-primary);
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+      }
+
+      .cms-field textarea {
+        font-family: var(--font-mono);
+        font-size: 0.85rem;
+      }
+
+      .cms-helper-note {
+        font-size: 0.875rem;
+        line-height: 1.55;
+        color: var(--ink-muted);
+        margin: 0;
+      }
+
+      .cms-upload {
+        margin-top: 0.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .cms-upload__row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 0.75rem;
+      }
+
+      .cms-upload__status {
+        font-size: 0.8125rem;
+        line-height: 1.45;
+        color: var(--ink-muted);
+      }
+
+      .cms-upload__status.is-error {
+        color: var(--accent-red);
+      }
+
+      .cms-upload__progress {
+        width: 100%;
+        height: 6px;
+      }
+
+      .cms-upload__preview {
+        max-width: 100%;
+        max-height: 140px;
+        object-fit: contain;
+        align-self: flex-start;
+        background-color: #ffffff;
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+      }
+
+      .cms-upload__btn[disabled] {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .cms-bulk-panel {
+        margin-top: 1.75rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .cms-json-sample {
+        margin: 0.65rem 0 0;
+        padding: 0.85rem;
+        background-color: var(--bg-subtle);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+        font-family: var(--font-mono);
+        font-size: 0.78125rem;
+        line-height: 1.5;
+        color: var(--ink-primary);
+        overflow-x: auto;
+        max-height: 220px;
+      }
+
+      .cms-toast {
+        display: none;
+        padding: 0.75rem 1rem;
+        margin-bottom: 1rem;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--accent-primary);
+        background-color: var(--accent-primary-soft);
+        color: var(--ink-primary);
+        font-size: 0.9125rem;
+      }
+
+      .cms-toast.is-visible {
+        display: block;
+      }
+
+      .cms-toast.is-error {
+        border-color: var(--accent-red);
+        background-color: var(--accent-red-soft);
+      }
+    </style>
+  </head>
+  <body>
+    <Navbar active="" />
+
+    <main>
+      <section class="page-header">
+        <div class="el-container">
+          <div class="page-header__kicker">
+            <span class="page-header__accent-dot">CMS</span>
+            <span aria-hidden="true">·</span>
+            <span>Restricted Lab Console</span>
+          </div>
+          <h1 class="page-header__title">Exploration Lab CMS</h1>
+          <p class="page-header__lead">
+            Manage lab research areas, publications, explorers, news, courses, openings, gallery, and slides.
+          </p>
+        </div>
+      </section>
+
+      <section class="el-section">
+        <div class="el-container">
+          <div id="cms-loading-gate" class="cms-gate-wrap">
+            <div class="cms-gate-card">
+              <p style="margin: 0; color: var(--ink-muted);">Verifying administrator session...</p>
+            </div>
+          </div>
+
+          <div id="cms-login-gate" class="cms-gate-wrap" style="display: none;">
+            <div class="cms-gate-card">
+              <h2 class="cms-gate-title">Administrator Sign In</h2>
+              <p class="cms-gate-subtitle">
+                Sign in with an authorized lab administrator account to access and edit website content.
+              </p>
+
+              <button type="button" id="cms-signin-btn" class="btn-academic btn-academic--primary" style="width: 100%;">
+                Sign in with Google
+              </button>
+
+              <p class="cms-helper-note" style="margin-top: 0.85rem;">
+                Use the Google account of an authorized lab administrator. Access is granted by verified email address, so no separate password is needed.
+              </p>
+
+              <div class="cms-gate-feedback" id="cms-gate-feedback" role="status" aria-live="polite">
+                <div id="cms-gate-feedback-text"></div>
+                <div class="cms-gate-actions" id="cms-gate-feedback-actions"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="cms-console" style="display: none;">
+            <div class="cms-auth-bar">
+              <div class="cms-auth-status" id="cms-auth-status">
+                Signed in
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: 0.65rem;">
+                <button type="button" id="cms-signout-btn" class="btn-academic btn-academic--secondary">
+                  Sign out
+                </button>
+              </div>
+            </div>
+
+            <div class="cms-toast" id="cms-toast" role="status" aria-live="polite"></div>
+
+            <div class="cms-tabs" id="cms-tabs" role="tablist">
+              <button type="button" class="filter-btn is-active" data-cms-tab="researchAreas">Research Areas</button>
+              <button type="button" class="filter-btn" data-cms-tab="publications">Publications</button>
+              <button type="button" class="filter-btn" data-cms-tab="people">Explorers</button>
+              <button type="button" class="filter-btn" data-cms-tab="news">News</button>
+              <button type="button" class="filter-btn" data-cms-tab="courses">Courses</button>
+              <button type="button" class="filter-btn" data-cms-tab="openings">Openings</button>
+              <button type="button" class="filter-btn" data-cms-tab="gallery">Gallery</button>
+              <button type="button" class="filter-btn" data-cms-tab="aboutSlides">About Slides</button>
+              <button type="button" class="filter-btn" data-cms-tab="researchFramework">Research Framework</button>
+              <button type="button" class="filter-btn" id="cms-admins-tab-btn" data-cms-tab="admins" style="display: none;">Admins</button>
+            </div>
+
+            <div class="cms-workspace">
+              <div class="cms-panel">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem;">
+                  <h2 id="cms-list-title" style="margin: 0; font-size: 1.25rem;">Research Areas</h2>
+                  <button type="button" id="cms-new-btn" class="btn-academic btn-academic--secondary" style="min-height: 36px; padding: 0.35rem 0.85rem; font-size: 0.85rem;">
+                    + New Item
+                  </button>
+                </div>
+                <div class="cms-list" id="cms-items-list">
+                  <p style="color: var(--ink-muted);">Loading items...</p>
+                </div>
+              </div>
+
+              <div class="cms-panel">
+                <h2 id="cms-form-title" style="margin-bottom: 1rem; font-size: 1.25rem;">Add / Edit Item</h2>
+                <form id="cms-editor-form" class="cms-form"></form>
+
+                <div id="cms-bulk-box" class="cms-bulk-panel" style="display: none;">
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.75rem;">
+                    <h3 style="margin: 0; font-size: 1.1rem;">Bulk JSON Upload</h3>
+                    <button type="button" id="cms-export-json-btn" class="cms-mini-btn">
+                      Download JSON
+                    </button>
+                  </div>
+                  <p class="cms-helper-note" id="cms-bulk-desc" style="margin-bottom: 0.75rem;">
+                    Upload a JSON file (or paste a JSON array) to add or update multiple entries in one step.
+                  </p>
+                  <details style="margin-bottom: 0.85rem;">
+                    <summary style="cursor: pointer; font-size: 0.875rem; font-weight: 600; color: var(--accent-primary);">
+                      View Expected JSON Format
+                    </summary>
+                    <pre id="cms-bulk-sample-pre" class="cms-json-sample"></pre>
+                  </details>
+                  <form id="cms-bulk-form" class="cms-form">
+                    <div class="cms-field">
+                      <label for="f-bulk-file">Choose .json File</label>
+                      <input id="f-bulk-file" type="file" accept=".json,application/json" />
+                    </div>
+                    <div class="cms-field">
+                      <label for="f-bulk-json">Or Paste JSON Array</label>
+                      <textarea
+                        id="f-bulk-json"
+                        rows="5"
+                        placeholder='[ { ... }, { ... } ]'
+                      ></textarea>
+                    </div>
+                    <label style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--ink-secondary); cursor: pointer;">
+                      <input id="f-bulk-replace" type="checkbox" style="width: auto; accent-color: var(--accent-primary);" />
+                      <span>Replace all existing items in this section (uncheck to merge/upsert)</span>
+                    </label>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+                      <button type="submit" id="cms-bulk-upload-btn" class="btn-academic btn-academic--secondary">
+                        Upload JSON to CMS
+                      </button>
+                    </div>
+                  </form>
+                </div>
+
+                <div
+                  id="cms-remove-admin-box"
+                  style="display: none; margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid var(--border-hairline);"
+                >
+                  <h3 style="margin-bottom: 0.75rem; font-size: 1.125rem;">Remove Administrator</h3>
+                  <form id="cms-remove-admin-form" class="cms-form">
+                    <div class="cms-field">
+                      <label for="f-remove-admin-email">Administrator Email to Remove</label>
+                      <input
+                        id="f-remove-admin-email"
+                        name="removeAdminEmail"
+                        type="email"
+                        list="cms-removable-admins-datalist"
+                        required
+                        placeholder="colleague@cse.iitk.ac.in"
+                      />
+                      <datalist id="cms-removable-admins-datalist"></datalist>
+                    </div>
+                    <p class="cms-helper-note">
+                      Revokes CMS access for an added administrator. You cannot remove your own active session or primary bootstrapped admins.
+                    </p>
+                    <div>
+                      <button
+                        type="submit"
+                        class="btn-academic btn-academic--secondary"
+                        style="border-color: var(--accent-red); color: var(--accent-red);"
+                      >
+                        Remove Admin
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <Footer />
+
+    <script>
+      import {
+        auth,
+        BOOTSTRAP_ADMIN_EMAILS,
+        onAuthStateChanged,
+        signInWithGoogle,
+        resendVerificationEmail,
+        signOutAdmin,
+        checkIsAuthorizedAdmin,
+        fetchCollectionOrdered,
+        fetchSiteAsset,
+        fetchAdminsList,
+        addAdminByEmail,
+        removeAdminDoc,
+        upsertCmsDoc,
+        deleteCmsDoc,
+        saveOrderBatch,
+        batchUpsertCmsDocs,
+        makeSafeId,
+        uploadCmsImage,
+        describeUploadError,
+        type CmsImageFolder,
+      } from '../lib/firebase';
+      import { compressImage, slugifyFileName, formatBytes, isAcceptedImageType } from '../lib/image-compress';
+      import { escHtml } from '../lib/cms-sync';
+
+      type FieldDef = {
+        name: string;
+        label: string;
+        type: 'text' | 'number' | 'textarea' | 'select' | 'email';
+        required?: boolean;
+        placeholder?: string;
+        options?: Array<{ value: string; label: string }>;
+        /** When set, the field gets an "Upload image" button that uploads the file to Cloudinary. */
+        upload?: { folder: CmsImageFolder; maxDimension?: number };
+      };
+
+      const SCHEMAS: Record<string, { label: string; titleField: string; metaField: string; fields: FieldDef[] }> = {
+        researchAreas: {
+          label: 'Research Areas',
+          titleField: 'title',
+          metaField: 'slug',
+          fields: [
+            { name: 'title', label: 'Title', type: 'text', required: true },
+            { name: 'slug', label: 'URL Slug (e.g. legal-nlp)', type: 'text', required: true },
+            { name: 'description', label: 'Short Description', type: 'textarea' },
+            { name: 'body', label: 'Detailed Overview', type: 'textarea', placeholder: 'Simple Markdown: ## headings, - bullet lists, **bold**, [link text](https://…)' },
+            { name: 'image', label: 'Image URL / Path', type: 'text', placeholder: 'Paste an image link, or use Upload image…', upload: { folder: 'research', maxDimension: 1600 } },
+            { name: 'order', label: 'Display Order', type: 'number', required: true },
+          ],
+        },
+        publications: {
+          label: 'Publications',
+          titleField: 'title',
+          metaField: 'conference',
+          fields: [
+            { name: 'title', label: 'Paper Title', type: 'text', required: true },
+            { name: 'authors', label: 'Authors', type: 'text', required: true },
+            { name: 'conference', label: 'Venue / Conference', type: 'text', required: true },
+            { name: 'year', label: 'Year', type: 'number', required: true },
+            { name: 'areaTitle', label: 'Research Area Title', type: 'text', required: true },
+            { name: 'areaSlug', label: 'Research Area Slug', type: 'text' },
+            { name: 'paperUrl', label: 'Paper / PDF Link (optional)', type: 'text', placeholder: 'https://...' },
+            { name: 'bibtex', label: 'BibTeX Entry (optional)', type: 'textarea', placeholder: '@inproceedings{...}' },
+            { name: 'githubUrl', label: 'GitHub Repository Link (optional)', type: 'text', placeholder: 'https://github.com/...' },
+            { name: 'slidesUrl', label: 'Slides Link (optional)', type: 'text', placeholder: 'https://...' },
+            { name: 'posterUrl', label: 'Poster Link (optional)', type: 'text', placeholder: 'Paste an image link, or use Upload image…', upload: { folder: 'publications', maxDimension: 2000 } },
+            { name: 'image', label: 'Thumbnail Image (optional)', type: 'text', upload: { folder: 'publications', maxDimension: 1200 } },
+            { name: 'order', label: 'Display Order', type: 'number', required: true },
+          ],
+        },
+        people: {
+          label: 'Explorers',
+          titleField: 'name',
+          metaField: 'role',
+          fields: [
+            { name: 'name', label: 'Full Name', type: 'text', required: true },
+            {
+              name: 'role',
+              label: 'Category / Track',
+              type: 'select',
+              required: true,
+              options: [
+                { value: 'pi', label: 'Principal Investigator' },
+                { value: 'phd', label: 'PhD Student' },
+                { value: 'ms', label: 'MS Student' },
+                { value: 'mtech', label: 'MTech Student' },
+                { value: 'ug', label: 'BTech Student' },
+                { value: 'ra', label: 'Research Associate' },
+                { value: 'graduate', label: 'Graduate Researcher' },
+                { value: 'alumni', label: 'Alumni' },
+              ],
+            },
+            { name: 'desc', label: 'Degree / Year / Affiliation', type: 'text' },
+            { name: 'link', label: 'Homepage / Profile Link', type: 'text' },
+            { name: 'photo', label: 'Photo URL / Path', type: 'text', upload: { folder: 'people', maxDimension: 800 } },
+            { name: 'order', label: 'Display Order', type: 'number', required: true },
+          ],
+        },
+        news: {
+          label: 'News',
+          titleField: 'title',
+          metaField: 'date',
+          fields: [
+            { name: 'title', label: 'Headline', type: 'text', required: true },
+            { name: 'date', label: 'Date / Period', type: 'text', required: true },
+            { name: 'category', label: 'Category', type: 'text', required: true, placeholder: 'Outreach / Workshop / Conference' },
+            { name: 'summary', label: 'Summary (optional)', type: 'textarea' },
+            { name: 'photo', label: 'Photo Path / URL (optional)', type: 'text', upload: { folder: 'news', maxDimension: 1600 } },
+            { name: 'order', label: 'Display Order', type: 'number', required: true },
+          ],
+        },
+        courses: {
+          label: 'Courses',
+          titleField: 'title',
+          metaField: 'code',
+          fields: [
+            { name: 'code', label: 'Course Code (e.g. CS779)', type: 'text', required: true, placeholder: 'CS779' },
+            { name: 'title', label: 'Course Title', type: 'text', required: true, placeholder: 'Statistical Natural Language Processing' },
+            { name: 'credits', label: 'Credits (e.g. 9 Credits (3-0-0-0))', type: 'text', placeholder: '9 Credits (3-0-0-0)' },
+            { name: 'semester', label: 'Offerings / Semester', type: 'text', placeholder: 'Spring 2023 · CSE, IIT Kanpur' },
+            { name: 'instructor', label: 'Instructor', type: 'text', placeholder: 'Dr. Ashutosh Modi' },
+            { name: 'level', label: 'Level / Audience', type: 'text', placeholder: 'PhD, PG & Senior UG' },
+            { name: 'prerequisites', label: 'Prerequisites', type: 'textarea', placeholder: 'CS771 or equivalent ML course...' },
+            { name: 'description', label: 'Course Briefing / Description', type: 'textarea' },
+            { name: 'topics', label: 'Topics Covered (one topic per line)', type: 'textarea', placeholder: 'Language Models (N-grams, smoothing)\nSequence Labeling (HMM, CRF)\n...' },
+            { name: 'evaluation', label: 'Grading & Project Structure (optional)', type: 'textarea' },
+            { name: 'order', label: 'Display Order', type: 'number', required: true },
+          ],
+        },
+        openings: {
+          label: 'Openings',
+          titleField: 'title',
+          metaField: 'track',
+          fields: [
+            { name: 'title', label: 'Position Title', type: 'text', required: true },
+            { name: 'track', label: 'Track (PhD / MS / MTech / Intern)', type: 'text', required: true },
+            { name: 'status', label: 'Status (Open / Closed)', type: 'text', required: true },
+            { name: 'description', label: 'Details & Eligibility', type: 'textarea' },
+            { name: 'applyLink', label: 'Application Link / Email', type: 'text' },
+            { name: 'order', label: 'Display Order', type: 'number', required: true },
+          ],
+        },
+        gallery: {
+          label: 'Gallery',
+          titleField: 'caption',
+          metaField: 'section',
+          fields: [
+            { name: 'caption', label: 'Caption', type: 'text', required: true },
+            { name: 'alt', label: 'Alt Text', type: 'text', required: true },
+            {
+              name: 'section',
+              label: 'Section',
+              type: 'select',
+              required: true,
+              options: [
+                { value: 'research-events', label: 'Research Events' },
+                { value: 'workshops', label: 'Workshops' },
+                { value: 'outreach', label: 'Outreach Programs & Lab Life' },
+              ],
+            },
+            { name: 'path', label: 'Image Path / URL', type: 'text', required: true, upload: { folder: 'gallery', maxDimension: 1600 } },
+            { name: 'order', label: 'Display Order', type: 'number', required: true },
+          ],
+        },
+        aboutSlides: {
+          label: 'About Slides',
+          titleField: 'caption',
+          metaField: 'path',
+          fields: [
+            { name: 'caption', label: 'Caption', type: 'text', required: true, placeholder: 'Exploration Lab research showcase' },
+            { name: 'alt', label: 'Alt Text', type: 'text', required: true, placeholder: 'Exploration Lab group photograph, IIT Kanpur' },
+            { name: 'path', label: 'Image Path / URL', type: 'text', required: true, placeholder: 'Paste an image link, or use Upload image…', upload: { folder: 'slides', maxDimension: 1600 } },
+            { name: 'order', label: 'Display Order', type: 'number', required: true },
+          ],
+        },
+      };
+
+      const MAX_LENGTHS: Record<string, Record<string, number>> = {
+        researchAreas: { title: 200, slug: 120, description: 1500, body: 10000, image: 500 },
+        publications: { title: 300, authors: 600, conference: 400, areaTitle: 200, areaSlug: 120, paperUrl: 500, bibtex: 4000, githubUrl: 500, slidesUrl: 500, posterUrl: 500, image: 500 },
+        people: { name: 150, role: 40, desc: 300, link: 500, photo: 500 },
+        news: { title: 300, date: 100, category: 60, summary: 2000, photo: 500 },
+        courses: {
+          code: 40,
+          title: 200,
+          credits: 60,
+          semester: 120,
+          instructor: 150,
+          level: 120,
+          prerequisites: 500,
+          description: 3000,
+          topics: 6000,
+          evaluation: 1500,
+          link: 500,
+        },
+        openings: { title: 200, track: 80, status: 80, description: 3000, applyLink: 500 },
+        gallery: { caption: 200, alt: 250, section: 60, path: 500 },
+        aboutSlides: { caption: 200, alt: 250, path: 500 },
+        siteAssets: { image: 500, alt: 250, caption: 300 },
+      };
+
+      let activeTab = 'researchAreas';
+      let currentItems: Array<Record<string, any>> = [];
+      let editingId: string | null = null;
+      let currentUserEmail = '';
+      let isAuthorizedSession = false;
+      let isPrimaryAdminSession = false;
+
+      const loadingGate = document.getElementById('cms-loading-gate');
+      const loginGate = document.getElementById('cms-login-gate');
+      const consoleEl = document.getElementById('cms-console');
+      const gateFeedbackEl = document.getElementById('cms-gate-feedback');
+      const gateFeedbackText = document.getElementById('cms-gate-feedback-text');
+      const gateFeedbackActions = document.getElementById('cms-gate-feedback-actions');
+
+      const googleSigninBtn = document.getElementById('cms-signin-btn') as HTMLButtonElement | null;
+
+      const statusEl = document.getElementById('cms-auth-status');
+      const signoutBtn = document.getElementById('cms-signout-btn') as HTMLButtonElement | null;
+      const toastEl = document.getElementById('cms-toast');
+      const listEl = document.getElementById('cms-items-list');
+      const listTitleEl = document.getElementById('cms-list-title');
+      const formTitleEl = document.getElementById('cms-form-title');
+      const formEl = document.getElementById('cms-editor-form') as HTMLFormElement | null;
+      const removeAdminBoxEl = document.getElementById('cms-remove-admin-box');
+      const removeAdminFormEl = document.getElementById('cms-remove-admin-form') as HTMLFormElement | null;
+      const removeAdminEmailInput = document.getElementById('f-remove-admin-email') as HTMLInputElement | null;
+      const removeAdminDatalistEl = document.getElementById('cms-removable-admins-datalist');
+      const bulkBoxEl = document.getElementById('cms-bulk-box');
+      const bulkSamplePreEl = document.getElementById('cms-bulk-sample-pre');
+      const bulkFormEl = document.getElementById('cms-bulk-form') as HTMLFormElement | null;
+      const bulkFileInputEl = document.getElementById('f-bulk-file') as HTMLInputElement | null;
+      const bulkJsonInputEl = document.getElementById('f-bulk-json') as HTMLTextAreaElement | null;
+      const bulkReplaceInputEl = document.getElementById('f-bulk-replace') as HTMLInputElement | null;
+      const exportJsonBtn = document.getElementById('cms-export-json-btn') as HTMLButtonElement | null;
+      const adminsTabBtn = document.getElementById('cms-admins-tab-btn') as HTMLButtonElement | null;
+      const newBtn = document.getElementById('cms-new-btn') as HTMLButtonElement | null;
+      let currentAdminsList: Array<{ id: string; email: string; role: string; addedBy?: string }> = [];
+
+      function setGateMessage(msg: string, isError = false, actionsHtml = '') {
+        if (!gateFeedbackEl || !gateFeedbackText || !gateFeedbackActions) return;
+        if (!msg) {
+          gateFeedbackEl.classList.remove('is-visible', 'is-error');
+          gateFeedbackText.textContent = '';
+          gateFeedbackActions.innerHTML = '';
+          return;
+        }
+        gateFeedbackText.textContent = msg;
+        gateFeedbackActions.innerHTML = actionsHtml;
+        gateFeedbackEl.classList.toggle('is-error', isError);
+        gateFeedbackEl.classList.add('is-visible');
+      }
+
+      function showToast(msg: string, isError = false) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.toggle('is-error', isError);
+        toastEl.classList.add('is-visible');
+        setTimeout(() => toastEl.classList.remove('is-visible'), 5500);
+      }
+
+      function sanitizeForCollection(col: string, item: Record<string, any>): Record<string, any> {
+        const schema = SCHEMAS[col];
+        if (!schema) return {};
+        const limits = MAX_LENGTHS[col] || {};
+        const clean: Record<string, any> = {};
+        schema.fields.forEach((f) => {
+          if (!(f.name in item) && !f.required) return;
+          if (f.type === 'number') {
+            clean[f.name] = Number(item[f.name] ?? 0);
+          } else {
+            const rawValue = item[f.name];
+            let val = Array.isArray(rawValue)
+              ? rawValue.map((entry) => String(entry ?? '').trim()).filter(Boolean).join('\n')
+              : String(rawValue ?? '').trim();
+            if (col === 'researchAreas' && f.name === 'slug') {
+              val = makeSafeId(val || String(item.title || ''), 'area');
+            }
+            const maxLen = limits[f.name];
+            if (maxLen && val.length > maxLen) {
+              val = val.slice(0, maxLen);
+            }
+            if (val !== '' || f.required) {
+              clean[f.name] = val;
+            }
+          }
+        });
+        return clean;
+      }
+
+      function buildSampleItem(col: string): Record<string, any> {
+        const schema = SCHEMAS[col];
+        if (!schema) return {};
+        const sample: Record<string, any> = { id: `optional-${col.toLowerCase()}-id` };
+        schema.fields.forEach((f) => {
+          if (f.name === 'order') {
+            sample[f.name] = 1;
+          } else if (f.name === 'year') {
+            sample[f.name] = new Date().getFullYear();
+          } else if (f.type === 'select' && f.options?.length) {
+            sample[f.name] = f.options[0].value;
+          } else if (f.name === 'topics') {
+            sample[f.name] = 'Topic 1\nTopic 2';
+          } else {
+            sample[f.name] = f.placeholder || `Sample ${f.name}`;
+          }
+        });
+        return sample;
+      }
+
+      function renderBulkHelper(col: string) {
+        if (!bulkSamplePreEl) return;
+        const sample = [buildSampleItem(col)];
+        bulkSamplePreEl.textContent = JSON.stringify(sample, null, 2);
+        if (bulkJsonInputEl) bulkJsonInputEl.value = '';
+        if (bulkFileInputEl) bulkFileInputEl.value = '';
+        if (bulkReplaceInputEl) bulkReplaceInputEl.checked = false;
+      }
+
+      function stripMeta(item: Record<string, any>, col = activeTab) {
+        return sanitizeForCollection(col, item);
+      }
+
+      function renderAdminsView(admins: Array<{ id: string; email: string; role: string; addedBy?: string }>) {
+        if (!listEl || !formEl || !formTitleEl || !listTitleEl) return;
+        currentAdminsList = admins;
+        listTitleEl.textContent = 'Authorized Administrators';
+        if (newBtn) newBtn.style.display = 'none';
+        if (bulkBoxEl) bulkBoxEl.style.display = 'none';
+        if (removeAdminBoxEl) removeAdminBoxEl.style.display = 'block';
+
+        const dynamicFiltered = admins.filter(
+          (a) => !BOOTSTRAP_ADMIN_EMAILS.includes((a.email || '').trim().toLowerCase())
+        );
+
+        if (removeAdminDatalistEl) {
+          removeAdminDatalistEl.innerHTML = dynamicFiltered
+            .filter((a) => (a.email || '').trim().toLowerCase() !== currentUserEmail.trim().toLowerCase())
+            .map((a) => `<option value="${escHtml(a.email)}"></option>`)
+            .join('');
+        }
+        if (removeAdminEmailInput) {
+          removeAdminEmailInput.value = '';
+        }
+
+        const bootstrappedHtml = BOOTSTRAP_ADMIN_EMAILS.map(
+          (email) => `
+            <div class="cms-item">
+              <div class="cms-item__main">
+                <div class="cms-item__title">${escHtml(email)}</div>
+                <div class="cms-item__meta">Primary Bootstrapped Admin · Protected</div>
+              </div>
+            </div>`
+        ).join('');
+
+        const dynamicHtml = dynamicFiltered
+          .map((adm) => {
+            const isSelf = (adm.email || '').trim().toLowerCase() === currentUserEmail.trim().toLowerCase();
+            return `
+              <div class="cms-item">
+                <div class="cms-item__main">
+                  <div class="cms-item__title">${escHtml(adm.email)}</div>
+                  <div class="cms-item__meta">
+                    Admin${adm.addedBy ? ` · Added by ${escHtml(adm.addedBy)}` : ''}${isSelf ? ' · Current Session' : ''}
+                  </div>
+                </div>
+                <div class="cms-item__actions">
+                  <button
+                    type="button"
+                    class="cms-mini-btn cms-mini-btn--danger"
+                    data-admin-del="${escHtml(adm.id)}"
+                    ${isSelf ? 'disabled title="You cannot remove your own active admin account"' : ''}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>`;
+          })
+          .join('');
+
+        const emptyExtraNote = dynamicFiltered.length === 0
+          ? `<p class="cms-helper-note" style="margin-top: 0.35rem;">No additional administrators added yet. Use the forms on the right to add or remove administrators.</p>`
+          : '';
+
+        listEl.innerHTML = bootstrappedHtml + dynamicHtml + emptyExtraNote;
+
+        listEl.querySelectorAll('[data-admin-del]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const adminId = btn.getAttribute('data-admin-del');
+            if (!adminId) return;
+            try {
+              await removeAdminDoc(adminId);
+              showToast('Administrator removed from allowlist.');
+              await loadTab();
+            } catch (err: any) {
+              showToast('Failed to remove admin: ' + (err?.message || ''), true);
+            }
+          });
+        });
+
+        formTitleEl.textContent = 'Add Administrator';
+        formEl.innerHTML = `
+          <div class="cms-field">
+            <label for="f-admin-email">Administrator Email Address</label>
+            <input
+              id="f-admin-email"
+              name="adminEmail"
+              type="email"
+              required
+              placeholder="colleague@cse.iitk.ac.in"
+            />
+          </div>
+          <p class="cms-helper-note">
+            Added emails gain CMS access once they sign in with a Google account matching this address (the email must be verified, which Google accounts are by default).
+          </p>
+          <div>
+            <button type="submit" class="btn-academic btn-academic--primary">Add Admin</button>
+          </div>`;
+      }
+
+      // Shown until a Research Framework image has been saved.
+      const DEFAULT_RESEARCH_FRAMEWORK = {
+        image: 'https://res.cloudinary.com/qjhupfhl/image/upload/f_auto,q_auto/exploration-lab/site/placeholder/placeholder-1',
+        alt: 'Placeholder research framework figure',
+        caption: 'Overview of the research framework at Exploration Lab.',
+      };
+
+      function renderResearchFrameworkView(asset: Record<string, any> | null) {
+        if (!listEl || !formEl || !formTitleEl || !listTitleEl) return;
+        listTitleEl.textContent = 'Current Research Framework Image';
+        if (newBtn) newBtn.style.display = 'none';
+        if (bulkBoxEl) bulkBoxEl.style.display = 'none';
+        if (removeAdminBoxEl) removeAdminBoxEl.style.display = 'none';
+
+        const current = {
+          image: (asset?.image && String(asset.image).trim()) || DEFAULT_RESEARCH_FRAMEWORK.image,
+          alt: (asset?.alt && String(asset.alt).trim()) || DEFAULT_RESEARCH_FRAMEWORK.alt,
+          caption: (asset?.caption && String(asset.caption).trim()) || DEFAULT_RESEARCH_FRAMEWORK.caption,
+        };
+        const isCustomized = Boolean(asset && asset.image);
+
+        listEl.innerHTML = `
+          <div style="background-color: #ffffff; border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: 1rem;">
+            <img
+              id="cms-rf-preview-img"
+              src="${escHtml(current.image)}"
+              alt="${escHtml(current.alt)}"
+              style="width: 100%; max-height: 280px; object-fit: contain; display: block; margin-inline: auto;"
+            />
+          </div>
+          <div class="cms-item" style="margin-top: 0.5rem;">
+            <div class="cms-item__main">
+              <div class="cms-item__title">${isCustomized ? 'Saved Image' : 'Placeholder (nothing saved yet)'}</div>
+              <div class="cms-item__meta">${escHtml(current.image)}</div>
+            </div>
+            ${
+              isCustomized
+                ? `<div class="cms-item__actions">
+                    <button type="button" id="cms-rf-reset-btn" class="cms-mini-btn cms-mini-btn--danger">Remove saved image</button>
+                   </div>`
+                : ''
+            }
+          </div>
+          <p class="cms-helper-note">
+            This is a single image displayed on both the <strong>About</strong> page and the <strong>Research Areas</strong> page.
+          </p>`;
+
+        const resetBtn = document.getElementById('cms-rf-reset-btn');
+        if (resetBtn) {
+          resetBtn.addEventListener('click', async () => {
+            try {
+              await deleteCmsDoc('siteAssets', 'research-framework');
+              showToast('Removed the saved Research Framework image.');
+              await loadTab();
+            } catch (err: any) {
+              showToast('Reset failed: ' + (err?.message || ''), true);
+            }
+          });
+        }
+
+        formTitleEl.textContent = 'Update Research Framework Image';
+        formEl.innerHTML = `
+          <div class="cms-field">
+            <label for="f-rf-image">Image URL / Path</label>
+            <input
+              id="f-rf-image"
+              name="image"
+              type="text"
+              required
+              maxlength="500"
+              value="${escHtml(current.image)}"
+              placeholder="Paste an image link, or use Upload image…"
+            />
+            ${uploadWidgetHtml('rf-image', 'framework', 1800, false)}
+          </div>
+          <div class="cms-field">
+            <label for="f-rf-alt">Alt Text (optional)</label>
+            <input
+              id="f-rf-alt"
+              name="alt"
+              type="text"
+              maxlength="250"
+              value="${escHtml(current.alt)}"
+              placeholder="Diagram illustrating the Exploration Lab research framework..."
+            />
+          </div>
+          <div class="cms-field">
+            <label for="f-rf-caption">Caption (optional)</label>
+            <textarea
+              id="f-rf-caption"
+              name="caption"
+              rows="2"
+              maxlength="300"
+              placeholder="Short caption shown under the figure."
+            >${escHtml(current.caption)}</textarea>
+          </div>
+          <p class="cms-helper-note">
+            Saving updates the single Research Framework image across both the About and Research Areas pages.
+          </p>
+          <div>
+            <button type="submit" class="btn-academic btn-academic--primary">Save Research Framework Image</button>
+          </div>`;
+
+        wireUploadWidgets(formEl);
+        const rfImageInput = document.getElementById('f-rf-image') as HTMLInputElement | null;
+        const rfPreviewImg = document.getElementById('cms-rf-preview-img') as HTMLImageElement | null;
+        if (rfImageInput && rfPreviewImg) {
+          rfImageInput.addEventListener('input', () => {
+            const val = rfImageInput.value.trim();
+            if (val) rfPreviewImg.src = val;
+          });
+        }
+      }
+
+      /**
+       * Image upload widget (Cloudinary).
+       * Any signed-in, authorised administrator can upload.
+       */
+      function uploadWidgetHtml(fieldName: string, folder: CmsImageFolder, maxDimension = 1600, showPreview = true): string {
+        const canUpload = isAuthorizedSession;
+        const hint = canUpload
+          ? 'JPG, PNG or WebP. Resized and compressed automatically.'
+          : 'Sign in as an administrator to upload. You can also paste an image link.';
+        return `
+          <div class="cms-upload" data-upload-target="f-${escHtml(fieldName)}" data-upload-folder="${escHtml(folder)}" data-upload-max="${maxDimension}">
+            <input type="file" class="cms-upload__file" accept="image/jpeg,image/png,image/webp" hidden />
+            <div class="cms-upload__row">
+              <button type="button" class="cms-mini-btn cms-upload__btn" ${canUpload ? '' : 'disabled'}>Upload image…</button>
+              <span class="cms-upload__status" role="status" aria-live="polite">${hint}</span>
+            </div>
+            <progress class="cms-upload__progress" max="100" value="0" hidden></progress>
+            ${showPreview ? '<img class="cms-upload__preview" alt="Image preview" hidden />' : ''}
+          </div>`;
+      }
+
+      function wireUploadWidgets(root: ParentNode) {
+        root.querySelectorAll<HTMLElement>('.cms-upload').forEach((box) => {
+          const input = document.getElementById(box.dataset.uploadTarget || '') as HTMLInputElement | null;
+          const fileInput = box.querySelector<HTMLInputElement>('.cms-upload__file');
+          const btn = box.querySelector<HTMLButtonElement>('.cms-upload__btn');
+          const statusEl = box.querySelector<HTMLElement>('.cms-upload__status');
+          const progressEl = box.querySelector<HTMLProgressElement>('.cms-upload__progress');
+          const previewEl = box.querySelector<HTMLImageElement>('.cms-upload__preview');
+          if (!input || !fileInput || !btn || !statusEl || !progressEl) return;
+          const folder = (box.dataset.uploadFolder || 'gallery') as CmsImageFolder;
+          const maxDimension = Number(box.dataset.uploadMax) || 1600;
+          const idleHint = statusEl.textContent || '';
+
+          const setStatus = (msg: string, isError = false) => {
+            statusEl.textContent = msg;
+            statusEl.classList.toggle('is-error', isError);
+          };
+
+          if (previewEl) {
+            const refreshPreview = () => {
+              const v = input.value.trim();
+              if (v && v !== '#') {
+                previewEl.src = v;
+                previewEl.hidden = false;
+              } else {
+                previewEl.removeAttribute('src');
+                previewEl.hidden = true;
+              }
+            };
+            previewEl.addEventListener('error', () => {
+              previewEl.hidden = true;
+            });
+            input.addEventListener('input', refreshPreview);
+            refreshPreview();
+          }
+
+          btn.addEventListener('click', () => fileInput.click());
+
+          fileInput.addEventListener('change', async () => {
+            const file = fileInput.files?.[0];
+            fileInput.value = '';
+            if (!file) return;
+            if (!isAuthorizedSession) {
+              setStatus('Sign in as an administrator to upload.', true);
+              return;
+            }
+            if (!isAcceptedImageType(file.type)) {
+              setStatus('Please choose a JPG, PNG or WebP image.', true);
+              return;
+            }
+            btn.disabled = true;
+            progressEl.value = 0;
+            progressEl.hidden = false;
+            try {
+              setStatus('Optimising image…');
+              const out = await compressImage(file, { maxDimension });
+              setStatus('Uploading… 0%');
+              const url = await uploadCmsImage(
+                folder,
+                out.blob,
+                slugifyFileName(file.name),
+                out.extension,
+                out.contentType,
+                (fraction) => {
+                  const pct = Math.round(fraction * 100);
+                  progressEl.value = pct;
+                  setStatus(`Uploading… ${pct}%`);
+                }
+              );
+              if (url.length > 500) {
+                throw new Error('The generated image link is longer than the 500-character limit. Try a shorter file name.');
+              }
+              input.value = url;
+              input.dispatchEvent(new Event('input', { bubbles: true }));
+              setStatus(
+                `Uploaded (${formatBytes(out.originalBytes)} to ${formatBytes(out.blob.size)}, ${out.width}×${out.height}). Click Save to apply.`
+              );
+            } catch (err) {
+              setStatus(describeUploadError(err), true);
+            } finally {
+              progressEl.hidden = true;
+              btn.disabled = !isAuthorizedSession;
+              if (!statusEl.classList.contains('is-error') && !statusEl.textContent) setStatus(idleHint);
+            }
+          });
+        });
+      }
+
+      function renderForm(item?: Record<string, any>) {
+        if (!formEl || !formTitleEl) return;
+        const schema = SCHEMAS[activeTab];
+        if (!schema) return;
+        editingId = item ? item.id : null;
+        formTitleEl.textContent = item ? `Edit ${schema.label.slice(0, -1)}` : `Add ${schema.label}`;
+
+        const fieldsHtml = schema.fields
+          .map((f) => {
+            const val = item
+              ? (item[f.name] ?? '')
+              : f.name === 'order'
+                ? currentItems.length + 1
+                : f.name === 'year'
+                  ? new Date().getFullYear()
+                  : '';
+            if (f.type === 'textarea') {
+              return `
+                <div class="cms-field">
+                  <label for="f-${f.name}">${escHtml(f.label)}</label>
+                  <textarea id="f-${f.name}" name="${f.name}" rows="3" ${f.required ? 'required' : ''} placeholder="${escHtml(f.placeholder || '')}">${escHtml(val)}</textarea>
+                </div>`;
+            }
+            if (f.type === 'select') {
+              const opts = (f.options || [])
+                .map((o) => `<option value="${escHtml(o.value)}" ${String(val) === o.value ? 'selected' : ''}>${escHtml(o.label)}</option>`)
+                .join('');
+              return `
+                <div class="cms-field">
+                  <label for="f-${f.name}">${escHtml(f.label)}</label>
+                  <select id="f-${f.name}" name="${f.name}">${opts}</select>
+                </div>`;
+            }
+            return `
+              <div class="cms-field">
+                <label for="f-${f.name}">${escHtml(f.label)}</label>
+                <input id="f-${f.name}" name="${f.name}" type="${f.type}" value="${escHtml(val)}" ${f.required ? 'required' : ''} placeholder="${escHtml(f.placeholder || '')}" />
+                ${f.upload ? uploadWidgetHtml(f.name, f.upload.folder, f.upload.maxDimension) : ''}
+              </div>`;
+          })
+          .join('');
+
+        formEl.innerHTML =
+          fieldsHtml +
+          `<div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+            <button type="submit" class="btn-academic btn-academic--primary">${item ? 'Save Changes' : 'Add to CMS'}</button>
+            ${item ? '<button type="button" id="cms-cancel-edit" class="btn-academic btn-academic--secondary">Cancel</button>' : ''}
+          </div>`;
+
+        const cancelBtn = document.getElementById('cms-cancel-edit');
+        if (cancelBtn) cancelBtn.addEventListener('click', () => renderForm());
+        wireUploadWidgets(formEl);
+      }
+
+      function renderList() {
+        if (!listEl) return;
+        const schema = SCHEMAS[activeTab];
+        if (!schema) return;
+        if (!currentItems.length) {
+          listEl.innerHTML = `<p style="color: var(--ink-muted); margin: 0;">Nothing stored for ${escHtml(schema.label)} yet. Add an item on the right, or use Bulk JSON Upload below it.</p>`;
+          return;
+        }
+
+        listEl.innerHTML = currentItems
+          .map((item, idx) => {
+            const extraLinks =
+              activeTab === 'publications'
+                ? [
+                    item.paperUrl ? 'Paper' : '',
+                    item.bibtex ? 'BibTeX' : '',
+                    item.githubUrl ? 'GitHub' : '',
+                    item.slidesUrl ? 'Slides' : '',
+                    item.posterUrl ? 'Poster' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                : '';
+            return `
+              <div class="cms-item">
+                <div class="cms-item__main">
+                  <div class="cms-item__title">${idx + 1}. ${escHtml(item[schema.titleField] || item.id)}</div>
+                  <div class="cms-item__meta">
+                    ${escHtml(item[schema.metaField] || '')}${extraLinks ? ' · ' + escHtml(extraLinks) : ''}
+                  </div>
+                </div>
+                <div class="cms-item__actions">
+                  <button type="button" class="cms-mini-btn" data-move="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''}>↑</button>
+                  <button type="button" class="cms-mini-btn" data-move="down" data-idx="${idx}" ${idx === currentItems.length - 1 ? 'disabled' : ''}>↓</button>
+                  <button type="button" class="cms-mini-btn" data-edit="${idx}">Edit</button>
+                  <button type="button" class="cms-mini-btn cms-mini-btn--danger" data-del="${idx}">Delete</button>
+                </div>
+              </div>`;
+          })
+          .join('');
+
+        listEl.querySelectorAll('[data-edit]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-edit'));
+            renderForm(currentItems[idx]);
+          });
+        });
+
+        listEl.querySelectorAll('[data-del]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const idx = Number(btn.getAttribute('data-del'));
+            const item = currentItems[idx];
+            if (!item) return;
+            try {
+              await deleteCmsDoc(activeTab, item.id);
+              showToast('Item deleted from Firestore.');
+              await loadTab();
+            } catch (err: any) {
+              showToast('Delete failed: ' + (err?.message || ''), true);
+            }
+          });
+        });
+
+        listEl.querySelectorAll('[data-move]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const idx = Number(btn.getAttribute('data-idx'));
+            const dir = btn.getAttribute('data-move');
+            const swapIdx = dir === 'up' ? idx - 1 : idx + 1;
+            if (swapIdx < 0 || swapIdx >= currentItems.length) return;
+            const reordered = [...currentItems];
+            const [moved] = reordered.splice(idx, 1);
+            reordered.splice(swapIdx, 0, moved);
+            try {
+              await saveOrderBatch(
+                activeTab,
+                reordered.map((it) => ({ id: it.id, payload: stripMeta(it, activeTab) }))
+              );
+              showToast('Display order updated.');
+              await loadTab();
+            } catch (err: any) {
+              showToast('Reorder failed: ' + (err?.message || ''), true);
+            }
+          });
+        });
+      }
+
+      async function loadTab() {
+        if (!isAuthorizedSession) return;
+
+        if (activeTab === 'admins') {
+          if (!isPrimaryAdminSession) {
+            activeTab = 'researchAreas';
+            document.querySelectorAll('[data-cms-tab]').forEach((b) =>
+              b.classList.toggle('is-active', b.getAttribute('data-cms-tab') === activeTab)
+            );
+            showToast('Only primary bootstrapped administrators can manage CMS admins.', true);
+          } else {
+            if (listEl) listEl.innerHTML = '<p style="color: var(--ink-muted);">Loading administrators...</p>';
+            try {
+              const admins = await fetchAdminsList();
+              renderAdminsView(admins);
+            } catch (err: any) {
+              if (listEl) listEl.innerHTML = `<p style="color: var(--accent-red);">Failed to load administrators: ${escHtml(err?.message || err)}</p>`;
+            }
+            return;
+          }
+        }
+
+        if (activeTab === 'researchFramework') {
+          if (listEl) listEl.innerHTML = '<p style="color: var(--ink-muted);">Loading Research Framework asset...</p>';
+          try {
+            const asset = await fetchSiteAsset<Record<string, any>>('research-framework');
+            renderResearchFrameworkView(asset);
+          } catch (err: any) {
+            if (listEl) listEl.innerHTML = `<p style="color: var(--accent-red);">Failed to load Research Framework image: ${escHtml(err?.message || err)}</p>`;
+          }
+          return;
+        }
+
+        if (newBtn) newBtn.style.display = 'inline-flex';
+        if (bulkBoxEl) {
+          bulkBoxEl.style.display = 'block';
+          renderBulkHelper(activeTab);
+        }
+        if (removeAdminBoxEl) removeAdminBoxEl.style.display = 'none';
+        const schema = SCHEMAS[activeTab];
+        if (!schema) return;
+        if (listTitleEl) listTitleEl.textContent = schema.label;
+        if (listEl) listEl.innerHTML = '<p style="color: var(--ink-muted);">Loading...</p>';
+        try {
+          currentItems = await fetchCollectionOrdered(activeTab);
+          renderList();
+          renderForm();
+        } catch (err: any) {
+          if (listEl) listEl.innerHTML = `<p style="color: var(--accent-red);">Failed to load items: ${escHtml(err?.message || err)}</p>`;
+        }
+      }
+
+      if (formEl) {
+        formEl.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (!isAuthorizedSession) return;
+
+          if (activeTab === 'admins') {
+            if (!isPrimaryAdminSession) {
+              showToast('Only primary bootstrapped administrators can add admins.', true);
+              return;
+            }
+            const fd = new FormData(formEl);
+            const targetEmail = String(fd.get('adminEmail') ?? '').trim().toLowerCase();
+            if (!targetEmail || !targetEmail.includes('@')) {
+              showToast('Please enter a valid email address.', true);
+              return;
+            }
+            try {
+              await addAdminByEmail(targetEmail, currentUserEmail);
+              showToast(`Added ${targetEmail} to the admin allowlist.`);
+              await loadTab();
+            } catch (err: any) {
+              showToast('Failed to add admin: ' + (err?.message || ''), true);
+            }
+            return;
+          }
+
+          if (activeTab === 'researchFramework') {
+            const fd = new FormData(formEl);
+            const limits = MAX_LENGTHS.siteAssets;
+            const image = String(fd.get('image') ?? '').trim().slice(0, limits.image);
+            const alt = String(fd.get('alt') ?? '').trim().slice(0, limits.alt);
+            const caption = String(fd.get('caption') ?? '').trim().slice(0, limits.caption);
+
+            if (!image) {
+              showToast('Please provide an Image URL or Path.', true);
+              return;
+            }
+
+            const payload: Record<string, any> = { image };
+            if (alt) payload.alt = alt;
+            if (caption) payload.caption = caption;
+
+            try {
+              await upsertCmsDoc('siteAssets', 'research-framework', payload);
+              showToast('Research Framework image updated for About and Research Areas pages.');
+              await loadTab();
+            } catch (err: any) {
+              showToast('Save failed: ' + (err?.message || ''), true);
+            }
+            return;
+          }
+
+          const schema = SCHEMAS[activeTab];
+          const fd = new FormData(formEl);
+          const rawPayload: Record<string, any> = {};
+
+          schema.fields.forEach((f) => {
+            const raw = String(fd.get(f.name) ?? '').trim();
+            if (f.type === 'number') {
+              rawPayload[f.name] = Number(raw || 0);
+            } else if (raw !== '' || f.required) {
+              rawPayload[f.name] = raw;
+            }
+          });
+
+          const payload = sanitizeForCollection(activeTab, rawPayload);
+
+          const docId =
+            editingId ||
+            makeSafeId(
+              String(payload.slug || payload.code || payload.title || payload.name || payload.caption || ''),
+              activeTab
+            );
+
+          try {
+            await upsertCmsDoc(activeTab, docId, payload);
+            showToast(editingId ? 'Item updated.' : 'Item added.');
+            await loadTab();
+          } catch (err: any) {
+            showToast('Save failed: ' + (err?.message || ''), true);
+          }
+        });
+      }
+
+      if (removeAdminFormEl) {
+        removeAdminFormEl.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (!isAuthorizedSession || !isPrimaryAdminSession || activeTab !== 'admins') return;
+          const fd = new FormData(removeAdminFormEl);
+          const targetEmail = String(fd.get('removeAdminEmail') ?? '').trim().toLowerCase();
+          if (!targetEmail || !targetEmail.includes('@')) {
+            showToast('Please enter a valid email address to remove.', true);
+            return;
+          }
+          if (targetEmail === currentUserEmail.trim().toLowerCase()) {
+            showToast('You cannot remove your own active admin account.', true);
+            return;
+          }
+          if (BOOTSTRAP_ADMIN_EMAILS.includes(targetEmail)) {
+            showToast('Primary bootstrapped admins are protected and cannot be removed from the UI.', true);
+            return;
+          }
+          const match = currentAdminsList.find(
+            (a) => (a.email || '').trim().toLowerCase() === targetEmail
+          );
+          if (!match) {
+            showToast(`No added administrator found for ${targetEmail}.`, true);
+            return;
+          }
+          try {
+            await removeAdminDoc(match.id);
+            showToast(`Removed ${targetEmail} from the admin allowlist.`);
+            await loadTab();
+          } catch (err: any) {
+            showToast('Failed to remove admin: ' + (err?.message || ''), true);
+          }
+        });
+      }
+
+      document.querySelectorAll('[data-cms-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.getAttribute('data-cms-tab') || 'researchAreas';
+          document.querySelectorAll('[data-cms-tab]').forEach((b) => b.classList.toggle('is-active', b === btn));
+          loadTab();
+        });
+      });
+
+      if (newBtn) newBtn.addEventListener('click', () => renderForm());
+
+      if (googleSigninBtn) {
+        googleSigninBtn.addEventListener('click', async () => {
+          setGateMessage('');
+          try {
+            await signInWithGoogle();
+          } catch (err: any) {
+            const code = err?.code || '';
+            if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+              setGateMessage('Sign-in window was closed before finishing. Please try again.', true);
+            } else if (code === 'auth/popup-blocked') {
+              setGateMessage('Your browser blocked the sign-in pop-up. Allow pop-ups for this site and try again.', true);
+            } else if (code === 'auth/unauthorized-domain') {
+              setGateMessage(
+                'This website address is not authorised for sign-in. In the Firebase console open Authentication, then Settings, then Authorized domains, and add this site\'s domain (for example exploration-lab.github.io).',
+                true
+              );
+            } else if (code === 'auth/operation-not-allowed') {
+              setGateMessage('Google sign-in is switched off. Enable it in the Firebase console under Authentication, then Sign-in method.', true);
+            } else {
+              setGateMessage('Google Sign-In failed: ' + (err?.message || ''), true);
+            }
+          }
+        });
+      }
+
+      if (signoutBtn) {
+        signoutBtn.addEventListener('click', async () => {
+          await signOutAdmin();
+        });
+      }
+
+      if (bulkFileInputEl) {
+        bulkFileInputEl.addEventListener('change', async () => {
+          const file = bulkFileInputEl.files?.[0];
+          if (!file || !bulkJsonInputEl) return;
+          try {
+            const text = await file.text();
+            bulkJsonInputEl.value = text;
+            showToast(`Loaded "${file.name}" into JSON editor. Click Upload JSON to apply.`);
+          } catch (err: any) {
+            showToast('Could not read file: ' + (err?.message || ''), true);
+          }
+        });
+      }
+
+      if (exportJsonBtn) {
+        exportJsonBtn.addEventListener('click', () => {
+          const schema = SCHEMAS[activeTab];
+          if (!schema) return;
+          const payload = currentItems.length
+            ? currentItems.map((item) => ({ id: item.id, ...stripMeta(item, activeTab) }))
+            : [buildSampleItem(activeTab)];
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `exploration-lab-${activeTab}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        });
+      }
+
+      if (bulkFormEl) {
+        bulkFormEl.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (!isAuthorizedSession) return;
+          const schema = SCHEMAS[activeTab];
+          if (!schema) return;
+
+          const rawText = (bulkJsonInputEl?.value || '').trim();
+          if (!rawText) {
+            showToast('Please select a .json file or paste a JSON array first.', true);
+            return;
+          }
+
+          let parsed: any;
+          try {
+            parsed = JSON.parse(rawText);
+          } catch (err: any) {
+            showToast('Invalid JSON syntax: ' + (err?.message || ''), true);
+            return;
+          }
+
+          const rows: any[] = Array.isArray(parsed)
+            ? parsed
+            : Array.isArray(parsed?.[activeTab])
+              ? parsed[activeTab]
+              : Array.isArray(parsed?.items)
+                ? parsed.items
+                : [];
+
+          if (!rows.length) {
+            showToast(`Expected a non-empty JSON array of ${schema.label} items.`, true);
+            return;
+          }
+
+          const usedIds = new Set<string>();
+          const prepared: Array<{ id: string; payload: Record<string, any> }> = [];
+          const errors: string[] = [];
+
+          rows.forEach((rawRow, idx) => {
+            if (!rawRow || typeof rawRow !== 'object') {
+              errors.push(`Row ${idx + 1}: must be a JSON object`);
+              return;
+            }
+            const withDefaults = {
+              ...rawRow,
+              order: rawRow.order ?? idx + 1,
+            };
+            const payload = sanitizeForCollection(activeTab, withDefaults);
+            for (const f of schema.fields) {
+              if (!f.required) continue;
+              if (f.type === 'number') {
+                if (typeof payload[f.name] !== 'number' || Number.isNaN(payload[f.name])) {
+                  errors.push(`Row ${idx + 1}: missing numeric "${f.name}"`);
+                  return;
+                }
+              } else if (!payload[f.name] || String(payload[f.name]).trim() === '') {
+                errors.push(`Row ${idx + 1}: missing required "${f.name}"`);
+                return;
+              }
+            }
+            if (activeTab === 'people' && !['pi', 'phd', 'ms', 'mtech', 'ug', 'ra', 'graduate', 'alumni'].includes(payload.role)) {
+              errors.push(`Row ${idx + 1}: invalid role "${payload.role}"`);
+              return;
+            }
+            if (activeTab === 'gallery' && !['research-events', 'workshops', 'outreach'].includes(payload.section)) {
+              errors.push(`Row ${idx + 1}: invalid gallery section "${payload.section}"`);
+              return;
+            }
+
+            let docId =
+              typeof rawRow.id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(rawRow.id.trim())
+                ? rawRow.id.trim()
+                : makeSafeId(
+                    String(payload.slug || payload.code || payload.title || payload.name || payload.caption || `${activeTab}-${idx + 1}`),
+                    activeTab
+                  );
+            if (usedIds.has(docId)) {
+              docId = `${docId.slice(0, 54)}-${idx + 1}`;
+            }
+            usedIds.add(docId);
+            prepared.push({ id: docId, payload });
+          });
+
+          if (errors.length) {
+            showToast(errors.slice(0, 3).join('; '), true);
+            return;
+          }
+
+          const replaceAll = Boolean(bulkReplaceInputEl?.checked);
+          try {
+            await batchUpsertCmsDocs(activeTab, prepared, replaceAll);
+            showToast(
+              `${replaceAll ? 'Replaced' : 'Imported / updated'} ${prepared.length} ${schema.label} item(s).`
+            );
+            await loadTab();
+          } catch (err: any) {
+            showToast('Bulk upload failed: ' + (err?.message || ''), true);
+          }
+        });
+      }
+
+      onAuthStateChanged(auth, async (user) => {
+        if (loadingGate) loadingGate.style.display = 'none';
+
+        if (!user) {
+          isAuthorizedSession = false;
+          isPrimaryAdminSession = false;
+          currentUserEmail = '';
+          if (adminsTabBtn) adminsTabBtn.style.display = 'none';
+          if (consoleEl) consoleEl.style.display = 'none';
+          if (loginGate) loginGate.style.display = 'block';
+          setGateMessage('');
+          return;
+        }
+
+        currentUserEmail = user.email || '';
+        const authCheck = await checkIsAuthorizedAdmin(user);
+
+        if (!authCheck.authorized) {
+          isAuthorizedSession = false;
+          isPrimaryAdminSession = false;
+          if (adminsTabBtn) adminsTabBtn.style.display = 'none';
+          if (consoleEl) consoleEl.style.display = 'none';
+          if (loginGate) loginGate.style.display = 'block';
+
+          if (authCheck.reason === 'unverified') {
+            setGateMessage(
+              `Signed in as ${currentUserEmail}, but your email address is not yet verified. Verify your email before accessing the CMS.`,
+              true,
+              `<button type="button" id="cms-resend-verify-btn" class="cms-mini-btn">Resend Verification Email</button>
+               <button type="button" id="cms-gate-signout-btn" class="cms-mini-btn">Sign out</button>`
+            );
+            document.getElementById('cms-resend-verify-btn')?.addEventListener('click', async () => {
+              try {
+                await resendVerificationEmail();
+                setGateMessage(`Verification link sent to ${currentUserEmail}. After verifying, sign out and sign back in.`, false);
+              } catch (err: any) {
+                setGateMessage('Could not send verification email: ' + (err?.message || ''), true);
+              }
+            });
+          } else {
+            setGateMessage(
+              `Access denied: ${currentUserEmail} is not listed as an authorized Exploration Lab CMS administrator.`,
+              true,
+              `<button type="button" id="cms-gate-signout-btn" class="cms-mini-btn">Sign out</button>`
+            );
+          }
+
+          document.getElementById('cms-gate-signout-btn')?.addEventListener('click', async () => {
+            await signOutAdmin();
+          });
+          return;
+        }
+
+        isAuthorizedSession = true;
+        isPrimaryAdminSession = authCheck.isPrimaryAdmin;
+        if (adminsTabBtn) {
+          adminsTabBtn.style.display = isPrimaryAdminSession ? 'inline-flex' : 'none';
+        }
+        if (!isPrimaryAdminSession && activeTab === 'admins') {
+          activeTab = 'researchAreas';
+          document.querySelectorAll('[data-cms-tab]').forEach((b) =>
+            b.classList.toggle('is-active', b.getAttribute('data-cms-tab') === activeTab)
+          );
+        }
+        setGateMessage('');
+        if (loginGate) loginGate.style.display = 'none';
+        if (consoleEl) consoleEl.style.display = 'block';
+        if (statusEl) {
+          statusEl.textContent = `Signed in as ${currentUserEmail} · ${isPrimaryAdminSession ? 'Primary Administrator' : 'Authorized Administrator'}`;
+        }
+        await loadTab();
+      });
+    </script>
+  </body>
+</html>

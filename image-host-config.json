@@ -1,0 +1,6 @@
+{
+  "provider": "cloudinary",
+  "cloudName": "qjhupfhl",
+  "uploadPreset": "exploration-lab-cms",
+  "rootFolder": "exploration-lab"
+}

@@ -1,0 +1,58 @@
+---
+import MainHead from '../components/MainHead.astro';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<html lang="en">
+  <head>
+    <MainHead
+      title="Page not found — Exploration Lab, IIT Kanpur"
+      description="This page could not be found. Explore the research, publications and people of Exploration Lab, CSE, IIT Kanpur."
+    />
+  </head>
+  <body>
+    <Navbar />
+
+    <main>
+      <section class="page-header">
+        <div class="el-container">
+          <div class="page-header__kicker">
+            <span class="page-header__accent-dot">404</span>
+            <span aria-hidden="true">·</span>
+            <span>Page not found</span>
+          </div>
+          <h1 class="page-header__title">We could not find that page</h1>
+          <p class="page-header__lead">
+            The address may be out of date. Try the research areas, the publications, or go back to the home page.
+          </p>
+        </div>
+      </section>
+
+      <section class="el-section">
+        <div class="el-container" style="display: flex; flex-wrap: wrap; gap: 1rem;">
+          <a href="/" class="btn-academic btn-academic--primary">Home</a>
+          <a href="/research-areas" class="btn-academic btn-academic--secondary">Research Areas</a>
+          <a href="/publications" class="btn-academic btn-academic--secondary">Publications</a>
+        </div>
+      </section>
+    </main>
+
+    <Footer />
+
+    <script>
+      // Research areas used to have a page of their own (/research-areas/<name>).
+      // They are now read from the CMS, so an old address is passed on to the single area page.
+      const match = window.location.pathname.match(/^\/research-areas\/([^/]+)\/?$/);
+      if (match && match[1] !== 'view') {
+        let slug = match[1];
+        try {
+          slug = decodeURIComponent(slug);
+        } catch {
+          // keep the raw text
+        }
+        window.location.replace(`/research-areas/view?slug=${encodeURIComponent(slug.toLowerCase())}`);
+      }
+    </script>
+  </body>
+</html>

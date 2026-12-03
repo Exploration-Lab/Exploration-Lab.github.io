@@ -1,0 +1,304 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function emailToAdminId(email) {
+      return email.lower().replace('@', '_at_').replace('\\.', '_dot_').replace('[^a-z0-9_\\-]+', '_');
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        (
+          request.auth.token.email.lower() == 'exploration.lab.ai@gmail.com' ||
+          request.auth.token.email.lower() == 'mrinaldevnathiitk@gmail.com'
+        );
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() && (
+          (
+            'email' in request.auth.token &&
+            request.auth.token.email is string &&
+            request.auth.token.email.size() <= 100 &&
+            emailToAdminId(request.auth.token.email).size() <= 128 &&
+            exists(/databases/$(database)/documents/admins/$(emailToAdminId(request.auth.token.email)))
+          ) ||
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        )
+      );
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidResearchArea(data) {
+      return data.keys().hasAll(['title', 'slug', 'order', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'slug', 'description', 'body', 'image', 'order', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 120 && data.slug.matches('^[a-zA-Z0-9_\\-]+$')
+        && isOptionalString(data, 'description', 1500)
+        && isOptionalString(data, 'body', 10000)
+        && isOptionalString(data, 'image', 500)
+        && (data.order is int || data.order is float)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPublication(data) {
+      return data.keys().hasAll(['title', 'authors', 'conference', 'year', 'areaTitle', 'order', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'authors', 'conference', 'year', 'areaTitle', 'areaSlug', 'paperUrl', 'bibtex', 'githubUrl', 'slidesUrl', 'posterUrl', 'image', 'order', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
+        && data.authors is string && data.authors.size() >= 1 && data.authors.size() <= 600
+        && data.conference is string && data.conference.size() >= 1 && data.conference.size() <= 400
+        && (data.year is int || data.year is float)
+        && data.areaTitle is string && data.areaTitle.size() >= 1 && data.areaTitle.size() <= 200
+        && isOptionalString(data, 'areaSlug', 120)
+        && isOptionalString(data, 'paperUrl', 500)
+        && isOptionalString(data, 'bibtex', 4000)
+        && isOptionalString(data, 'githubUrl', 500)
+        && isOptionalString(data, 'slidesUrl', 500)
+        && isOptionalString(data, 'posterUrl', 500)
+        && isOptionalString(data, 'image', 500)
+        && (data.order is int || data.order is float)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPerson(data) {
+      return data.keys().hasAll(['name', 'role', 'order', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'role', 'desc', 'link', 'photo', 'order', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 150
+        && data.role is string && data.role in ['pi', 'phd', 'ms', 'mtech', 'ug', 'ra', 'graduate', 'alumni']
+        && isOptionalString(data, 'desc', 300)
+        && isOptionalString(data, 'link', 500)
+        && isOptionalString(data, 'photo', 500)
+        && (data.order is int || data.order is float)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidNews(data) {
+      return data.keys().hasAll(['title', 'date', 'category', 'order', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'date', 'category', 'summary', 'photo', 'order', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 100
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && isOptionalString(data, 'summary', 2000)
+        && isOptionalString(data, 'photo', 500)
+        && (data.order is int || data.order is float)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCourse(data) {
+      return data.keys().hasAll(['code', 'title', 'order', 'updatedAt'])
+        && data.keys().hasOnly(['code', 'title', 'credits', 'semester', 'instructor', 'level', 'prerequisites', 'description', 'topics', 'evaluation', 'link', 'order', 'updatedAt'])
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 40
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isOptionalString(data, 'credits', 60)
+        && isOptionalString(data, 'semester', 120)
+        && isOptionalString(data, 'instructor', 150)
+        && isOptionalString(data, 'level', 120)
+        && isOptionalString(data, 'prerequisites', 500)
+        && isOptionalString(data, 'description', 3000)
+        && isOptionalString(data, 'topics', 6000)
+        && isOptionalString(data, 'evaluation', 1500)
+        && isOptionalString(data, 'link', 500)
+        && (data.order is int || data.order is float)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidOpening(data) {
+      return data.keys().hasAll(['title', 'track', 'status', 'order', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'track', 'status', 'description', 'applyLink', 'order', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.track is string && data.track.size() >= 1 && data.track.size() <= 80
+        && data.status is string && data.status.size() >= 1 && data.status.size() <= 80
+        && isOptionalString(data, 'description', 3000)
+        && isOptionalString(data, 'applyLink', 500)
+        && (data.order is int || data.order is float)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidGallery(data) {
+      return data.keys().hasAll(['caption', 'alt', 'section', 'path', 'order', 'updatedAt'])
+        && data.keys().hasOnly(['caption', 'alt', 'section', 'path', 'order', 'updatedAt'])
+        && data.caption is string && data.caption.size() >= 1 && data.caption.size() <= 200
+        && data.alt is string && data.alt.size() >= 1 && data.alt.size() <= 250
+        && data.section is string && data.section in ['research-events', 'workshops', 'outreach']
+        && data.path is string && data.path.size() >= 1 && data.path.size() <= 500
+        && (data.order is int || data.order is float)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidHeroSlide(data) {
+      return data.keys().hasAll(['caption', 'alt', 'path', 'order', 'updatedAt'])
+        && data.keys().hasOnly(['caption', 'alt', 'path', 'order', 'updatedAt'])
+        && data.caption is string && data.caption.size() >= 1 && data.caption.size() <= 200
+        && data.alt is string && data.alt.size() >= 1 && data.alt.size() <= 250
+        && data.path is string && data.path.size() >= 1 && data.path.size() <= 500
+        && (data.order is int || data.order is float)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAboutSlide(data) {
+      return data.keys().hasAll(['caption', 'alt', 'path', 'order', 'updatedAt'])
+        && data.keys().hasOnly(['caption', 'alt', 'path', 'order', 'updatedAt'])
+        && data.caption is string && data.caption.size() >= 1 && data.caption.size() <= 200
+        && data.alt is string && data.alt.size() >= 1 && data.alt.size() <= 250
+        && data.path is string && data.path.size() >= 1 && data.path.size() <= 500
+        && (data.order is int || data.order is float)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSiteAsset(data) {
+      return data.keys().hasAll(['image', 'updatedAt'])
+        && data.keys().hasOnly(['image', 'alt', 'caption', 'updatedAt'])
+        && data.image is string && data.image.size() >= 1 && data.image.size() <= 500
+        && isOptionalString(data, 'alt', 250)
+        && isOptionalString(data, 'caption', 300)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'addedBy', 'createdAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 100
+        && data.role == 'admin'
+        && isOptionalString(data, 'addedBy', 200)
+        && data.createdAt == request.time;
+    }
+
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /researchAreas/{areaId} {
+      allow get: if isValidId(areaId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(areaId) && isValidResearchArea(incoming());
+      allow update: if isAdmin() && isValidId(areaId) && isValidResearchArea(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'slug', 'description', 'body', 'image', 'order', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(areaId);
+    }
+
+    match /publications/{pubId} {
+      allow get: if isValidId(pubId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(pubId) && isValidPublication(incoming());
+      allow update: if isAdmin() && isValidId(pubId) && isValidPublication(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'authors', 'conference', 'year', 'areaTitle', 'areaSlug', 'paperUrl', 'bibtex', 'githubUrl', 'slidesUrl', 'posterUrl', 'image', 'order', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(pubId);
+    }
+
+    match /people/{personId} {
+      allow get: if isValidId(personId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(personId) && isValidPerson(incoming());
+      allow update: if isAdmin() && isValidId(personId) && isValidPerson(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'desc', 'link', 'photo', 'order', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(personId);
+    }
+
+    match /news/{newsId} {
+      allow get: if isValidId(newsId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(newsId) && isValidNews(incoming());
+      allow update: if isAdmin() && isValidId(newsId) && isValidNews(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'date', 'category', 'summary', 'photo', 'order', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(newsId);
+    }
+
+    match /courses/{courseId} {
+      allow get: if isValidId(courseId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(courseId) && isValidCourse(incoming());
+      allow update: if isAdmin() && isValidId(courseId) && isValidCourse(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['code', 'title', 'credits', 'semester', 'instructor', 'level', 'prerequisites', 'description', 'topics', 'evaluation', 'link', 'order', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(courseId);
+    }
+
+    match /openings/{openingId} {
+      allow get: if isValidId(openingId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(openingId) && isValidOpening(incoming());
+      allow update: if isAdmin() && isValidId(openingId) && isValidOpening(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'track', 'status', 'description', 'applyLink', 'order', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(openingId);
+    }
+
+    match /gallery/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(itemId) && isValidGallery(incoming());
+      allow update: if isAdmin() && isValidId(itemId) && isValidGallery(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['caption', 'alt', 'section', 'path', 'order', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    match /heroSlides/{slideId} {
+      allow get: if isValidId(slideId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(slideId) && isValidHeroSlide(incoming());
+      allow update: if isAdmin() && isValidId(slideId) && isValidHeroSlide(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['caption', 'alt', 'path', 'order', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(slideId);
+    }
+
+    match /aboutSlides/{slideId} {
+      allow get: if isValidId(slideId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(slideId) && isValidAboutSlide(incoming());
+      allow update: if isAdmin() && isValidId(slideId) && isValidAboutSlide(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['caption', 'alt', 'path', 'order', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(slideId);
+    }
+
+    match /siteAssets/{assetId} {
+      allow get: if isValidId(assetId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(assetId) && isValidSiteAsset(incoming());
+      allow update: if isAdmin() && isValidId(assetId) && isValidSiteAsset(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['image', 'alt', 'caption', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(assetId);
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (
+        isBootstrappedAdmin() || (
+          isSignedIn() &&
+          'email' in request.auth.token &&
+          request.auth.token.email is string &&
+          request.auth.token.email.size() <= 100 &&
+          emailToAdminId(request.auth.token.email).size() <= 128 &&
+          adminId == emailToAdminId(request.auth.token.email)
+        )
+      );
+      allow list: if isBootstrappedAdmin();
+      allow create: if isBootstrappedAdmin() && isValidId(adminId) && isValidAdmin(incoming())
+        && adminId == emailToAdminId(incoming().email);
+      allow update: if false;
+      allow delete: if isBootstrappedAdmin() && isValidId(adminId);
+    }
+  }
+}

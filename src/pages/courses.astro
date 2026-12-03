@@ -1,23 +1,207 @@
 ---
-// Component Imports
 import MainHead from '../components/MainHead.astro';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
-// Constants
-const { title = 'Courses' } = Astro.props;
+import { placeholderCourses } from '../data/placeholders';
+
+// Two placeholder courses; the real catalog is loaded from the CMS (see the script below).
+const coursesData = placeholderCourses;
+const courseKey = (c: { id?: string; code?: string }) =>
+  String(c.id || c.code || '').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '') || 'course';
 ---
 
 <html lang="en">
-	<head>
-		<MainHead />
-	</head>
-	<body>
-		<Navbar active="courses" />
-        <div class="custom-container">
+  <head>
+    <MainHead
+      title="Courses — Exploration Lab, IIT Kanpur"
+      description="Graduate and senior undergraduate courses taught by Exploration Lab faculty at CSE, IIT Kanpur — including CS779 Statistical Natural Language Processing, CS780 Deep Reinforcement Learning, and CS781 Advanced NLP: Large Language Models."
+    />
+    <style is:global>
+      .courses-list {
+        border-top: 1px solid var(--border-hairline);
+      }
 
-            <h1>{title}</h1>
-			<p> Coming soon....</p>
+      .course-row {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.75rem 2.25rem;
+        padding-block: 1.75rem;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      @media (min-width: 768px) {
+        .course-row {
+          grid-template-columns: 200px minmax(0, 1fr);
+        }
+      }
+
+      .course-row__code {
+        font-family: var(--font-mono);
+        font-size: 1.0625rem;
+        font-weight: 700;
+        color: var(--accent-red);
+        margin-bottom: 0.25rem;
+      }
+
+      .course-row__credits {
+        font-family: var(--font-mono);
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--ink-primary);
+        margin-bottom: 0.25rem;
+      }
+
+      .course-row__sem {
+        font-family: var(--font-mono);
+        font-size: 0.8125rem;
+        color: var(--ink-muted);
+        line-height: 1.45;
+      }
+
+      .course-row__title {
+        font-size: 1.35rem;
+        margin-bottom: 0.45rem;
+      }
+
+      .course-row__title a {
+        color: var(--ink-primary);
+      }
+
+      .course-row__title a:hover {
+        color: var(--accent-primary);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+
+      .course-row__meta {
+        font-size: 0.9125rem;
+        color: var(--ink-muted);
+        margin-bottom: 0.65rem;
+      }
+
+      .course-row__desc {
+        margin-bottom: 0.9rem;
+        font-size: 1rem;
+        color: var(--ink-secondary);
+        line-height: 1.65;
+        max-width: 68ch;
+      }
+
+      .course-row__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem 1.25rem;
+      }
+    </style>
+  </head>
+  <body>
+    <Navbar active="courses" />
+
+    <main>
+      <section class="page-header">
+        <div class="el-container">
+          <div class="page-header__kicker">
+            <span class="page-header__accent-dot">Courses</span>
+            <span aria-hidden="true">·</span>
+            <span>CSE, IIT Kanpur</span>
+          </div>
+          <h1 class="page-header__title">Courses</h1>
+          <p class="page-header__lead">
+            Graduate and senior undergraduate courses offered at the Department of Computer Science and Engineering, IIT Kanpur. Select any course to view its credits, prerequisites, briefing, and topics covered.
+          </p>
         </div>
-		<Footer />
-	</body>
+      </section>
+
+      <section class="el-section">
+        <div class="el-container" id="courses-content" data-cms-list>
+          <div class="courses-list">
+            {coursesData.map((course) => {
+              const detailHref = `/courses/view?course=${encodeURIComponent(courseKey(course))}`;
+              return (
+                <article class="course-row">
+                  <div>
+                    <div class="course-row__code">{course.code}</div>
+                    {course.credits && <div class="course-row__credits">{course.credits}</div>}
+                    {course.semester && <div class="course-row__sem">{course.semester}</div>}
+                  </div>
+                  <div>
+                    <h2 class="course-row__title">
+                      <a href={detailHref}>{course.title}</a>
+                    </h2>
+                    {(course.instructor || course.level) && (
+                      <div class="course-row__meta">
+                        {[course.instructor, course.level].filter(Boolean).join(' · ')}
+                      </div>
+                    )}
+                    {course.description && <p class="course-row__desc">{course.description}</p>}
+                    <div class="course-row__actions">
+                      <a href={detailHref} class="btn-academic btn-academic--secondary" style="min-height: 38px; padding: 0.45rem 0.95rem; font-size: 0.9rem;">
+                        View Credits &amp; Syllabus →
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <Footer />
+
+    <script>
+      import { fetchCollectionOrdered } from '../lib/firebase-public';
+      import { escHtml, isFilled } from '../lib/cms-sync';
+
+      function getCourseKey(c: any): string {
+        const raw = String(c.id || c.code || '').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '');
+        return raw || 'course';
+      }
+
+      async function syncCoursesFromCms() {
+        try {
+          const courses = await fetchCollectionOrdered<any>('courses');
+          if (!courses.length) return;
+          const wrap = document.getElementById('courses-content');
+          if (!wrap) return;
+
+          wrap.innerHTML =
+            '<div class="courses-list">' +
+            courses
+              .map((c) => {
+                const detailHref = `/courses/view?course=${encodeURIComponent(getCourseKey(c))}`;
+                const metaLine = [c.instructor, c.level].filter((v) => isFilled(v)).join(' · ');
+                return `
+              <article class="course-row">
+                <div>
+                  <div class="course-row__code">${escHtml(c.code)}</div>
+                  ${isFilled(c.credits) ? `<div class="course-row__credits">${escHtml(c.credits)}</div>` : ''}
+                  ${isFilled(c.semester) ? `<div class="course-row__sem">${escHtml(c.semester)}</div>` : ''}
+                </div>
+                <div>
+                  <h2 class="course-row__title">
+                    <a href="${escHtml(detailHref)}">${escHtml(c.title)}</a>
+                  </h2>
+                  ${metaLine ? `<div class="course-row__meta">${escHtml(metaLine)}</div>` : ''}
+                  ${isFilled(c.description) ? `<p class="course-row__desc">${escHtml(c.description)}</p>` : ''}
+                  <div class="course-row__actions">
+                    <a href="${escHtml(detailHref)}" class="btn-academic btn-academic--secondary" style="min-height: 38px; padding: 0.45rem 0.95rem; font-size: 0.9rem;">
+                      View Credits &amp; Syllabus →
+                    </a>
+                  </div>
+                </div>
+              </article>`;
+              })
+              .join('') +
+            '</div>';
+        } catch {
+          // Retain static course catalog on failure
+        }
+      }
+
+      syncCoursesFromCms();
+    </script>
+  </body>
 </html>

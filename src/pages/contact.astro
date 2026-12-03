@@ -1,78 +1,386 @@
 ---
-// Component Imports
 import MainHead from '../components/MainHead.astro';
 import Navbar from '../components/Navbar.astro';
-
-import '../scss/contact.scss';
 import Footer from '../components/Footer.astro';
 
-// Constants
-const title = 'Contact';
+const subjectTags = [
+  {
+    track: 'Research Internship / Research Project (min. 6 months)',
+    subject: 'No email — Please submit the Internship Form',
+    isForm: true,
+  },
+  { track: 'UGP (Undergraduate Project)', subject: '[PURSUE_UGP]', isForm: false },
+  { track: 'M.Tech Thesis', subject: '[PURSUE_MTECH_THESIS]', isForm: false },
+  { track: 'Ph.D. Position', subject: '[PURSUE_PHD]', isForm: false },
+  {
+    track: 'Research Associate / Assistant Position',
+    subject: '[PURSUE_RESEARCH_ASSISTANT]',
+    isForm: false,
+  },
+  { track: 'Post-Doc Position', subject: '[POSTDOC]', isForm: false },
+];
 ---
 
 <html lang="en">
-<head>
-    <MainHead />
-</head>
-<body>
+  <head>
+    <MainHead
+      title="Contact — Exploration Lab, IIT Kanpur"
+      description="Office address, phone, meeting scheduling, research internship form, and prospective researcher email guidelines for Exploration Lab, CSE, IIT Kanpur."
+    />
+    <style>
+      .contact-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 2.5rem 3.5rem;
+        align-items: start;
+      }
+
+      @media (min-width: 960px) {
+        .contact-grid {
+          grid-template-columns: 0.9fr 1.1fr;
+        }
+      }
+
+      .contact-list {
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .contact-item {
+        padding-block: 1.35rem;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .contact-item__label {
+        font-family: var(--font-mono);
+        font-size: 0.8125rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--accent-red);
+        margin-bottom: 0.45rem;
+      }
+
+      .contact-item__value {
+        font-size: 1rem;
+        line-height: 1.65;
+        color: var(--ink-primary);
+        margin: 0;
+      }
+
+      .contact-item__sub {
+        margin-top: 0.45rem;
+        font-size: 0.9375rem;
+        color: var(--ink-secondary);
+      }
+
+      .iitk-emblem-row {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-top: 1.75rem;
+        padding: 1rem 1.25rem;
+        background-color: var(--bg-subtle);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+      }
+
+      .iitk-emblem-row__img {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background-color: #ffffff;
+        padding: 4px;
+        object-fit: contain;
+        border: 1px solid var(--border-hairline);
+        flex-shrink: 0;
+      }
+
+      .guidelines-panel {
+        background-color: var(--bg-subtle);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+        padding: clamp(1.5rem, 3vw, 2.25rem);
+      }
+
+      .guidelines-panel__eyebrow {
+        font-family: var(--font-mono);
+        font-size: 0.8125rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--accent-red);
+        margin-bottom: 0.45rem;
+      }
+
+      .guidelines-panel h2 {
+        margin-bottom: 1rem;
+      }
+
+      .guideline-block {
+        padding-block: 1.15rem;
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .guideline-block h3 {
+        font-size: 1.0625rem;
+        margin-bottom: 0.45rem;
+        color: var(--ink-primary);
+      }
+
+      .guideline-block p {
+        font-size: 0.96875rem;
+        line-height: 1.68;
+        color: var(--ink-secondary);
+        margin-bottom: 0.65rem;
+      }
+
+      .guideline-block p:last-child {
+        margin-bottom: 0;
+      }
+
+      .subject-table {
+        margin-top: 0.85rem;
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .subject-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 1rem;
+        padding-block: 0.7rem;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .subject-row__track {
+        font-size: 0.9375rem;
+        font-weight: 500;
+        color: var(--ink-primary);
+      }
+
+      .subject-row__tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-family: var(--font-mono);
+        font-size: 0.875rem;
+        color: var(--accent-primary);
+        font-weight: 600;
+      }
+
+      .copy-tag-btn {
+        padding: 0.2rem 0.55rem;
+        font-family: var(--font-mono);
+        font-size: 0.78125rem;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        background-color: var(--bg-elevated);
+        color: var(--ink-secondary);
+        cursor: pointer;
+        transition: border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+      }
+
+      .copy-tag-btn:hover {
+        border-color: var(--accent-primary);
+        color: var(--accent-primary);
+      }
+
+      .guidelines-closing {
+        margin-top: 1.15rem;
+        font-size: 0.9375rem;
+        color: var(--ink-muted);
+        line-height: 1.6;
+      }
+    </style>
+  </head>
+  <body>
     <Navbar active="contact" />
-    <div class="custom-container">
-        <h1>Contact Us</h1>
 
-        <!-- Office Address Section -->
-        <section>
-            <h2>Office Address</h2>
-            <p>
-                RM-503, RM-515, <br />
-                Computer Science and Engineering Department, <br />
-                Indian Institute of Technology Kanpur (IIT Kanpur), <br />
-                Kanpur, 208016, Uttar Pradesh, India.
-            </p>
-        </section>
+    <main>
+      <section class="page-header">
+        <div class="el-container">
+          <div class="page-header__kicker">
+            <span class="page-header__accent-dot">Contact</span>
+            <span aria-hidden="true">·</span>
+            <span>IIT Kanpur</span>
+          </div>
+          <h1 class="page-header__title">Contact Exploration Lab</h1>
+          <p class="page-header__lead">
+            Office location, meeting scheduling, internship application procedure, and correspondence guidelines for prospective students, researchers, and postdocs at Exploration Lab, CSE, IIT Kanpur.
+          </p>
+        </div>
+      </section>
 
-        <!-- Phone Section -->
-        <section>
-            <h2>Phone</h2>
-            <p>Call us at: <strong>+91-512-259/333/679-2131</strong></p>
-        </section>
+      <section class="el-section">
+        <div class="el-container contact-grid">
+          <div>
+            <div class="contact-list">
+              <div class="contact-item">
+                <div class="contact-item__label">Office Address</div>
+                <p class="contact-item__value">
+                  RM-503 &amp; RM-515,<br />
+                  Computer Science and Engineering Department,<br />
+                  Indian Institute of Technology Kanpur (IIT Kanpur),<br />
+                  Kanpur, 208016, Uttar Pradesh, India
+                </p>
+                <p class="contact-item__sub">
+                  <a href="https://maps.app.goo.gl/eVJkZQ5k9xuumpTB6" target="_blank" rel="noopener noreferrer">
+                    View Campus Map ↗
+                  </a>
+                </p>
+              </div>
 
-        <!-- Email Section -->
-        <section>
-            <h2>Email</h2>
-            <p>
-                For inquiries, write to us at: 
-                <a href="mailto:ashutoshm@cse.iitk.ac.in">ashutoshm@cse.iitk.ac.in</a>
-            </p>
-        </section>
+              <div class="contact-item">
+                <div class="contact-item__label">Phone</div>
+                <p class="contact-item__value tabular-nums">+91-512-259/333/679-2131</p>
+              </div>
 
-        <!-- Social Media Section
-        <section>
-            <h2>Connect with Us</h2>
-            <div class="social-links">
-                <a href="https://twitter.com/example" target="_blank" class="social-item">
-                    <img src="/img/icon/x_twitter.png" alt="Twitter">
-                    <span>Twitter</span>
-                </a>
-                <a href="https://linkedin.com/in/example" target="_blank" class="social-item">
-                    <img src="/img/icon/Linkedin.png" alt="LinkedIn">
-                    <span>LinkedIn</span>
-                </a>
-                <a href="https://github.com/Exploration-Lab" target="_blank" class="social-item">
-                    <img src="/img/icon/github.png" alt="GitHub">
-                    <span>GitHub</span>
-                </a>
+              <div class="contact-item">
+                <div class="contact-item__label">Email</div>
+                <p class="contact-item__value">
+                  <a href="mailto:ashutoshm@cse.iitk.ac.in">ashutoshm@cse.iitk.ac.in</a>
+                </p>
+              </div>
+
+              <div class="contact-item">
+                <div class="contact-item__label">Schedule a Meeting</div>
+                <p class="contact-item__value">
+                  In case you want to meet regarding lab research or collaborations, please{' '}
+                  <a
+                    href="https://calendly.com/ashutoshm-iitk?hide_landing_page_details=1"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    schedule a meeting here ↗
+                  </a>.
+                </p>
+              </div>
+
+              <div class="contact-item">
+                <div class="contact-item__label">Lab Profiles</div>
+                <p class="contact-item__value" style="display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center;">
+                  <a href="https://github.com/Exploration-Lab" target="_blank" rel="noopener noreferrer">
+                    GitHub Organization ↗
+                  </a>
+                  <a href="https://www.linkedin.com/company/anveshan-prayogshala/" target="_blank" rel="noopener noreferrer">
+                    LinkedIn ↗
+                  </a>
+                  <span style="color: var(--ink-muted); font-size: 0.9375rem;" title="X (formerly Twitter) handle link coming soon">
+                    X (formerly Twitter) — Coming soon
+                  </span>
+                </p>
+              </div>
             </div>
-        </section> -->
 
-        <!-- Map Section -->
-        <section>
-            <h2>Find Us on the Map</h2>
-            <p>
-                Locate our office easily using this 
-                <a href="https://maps.app.goo.gl/eVJkZQ5k9xuumpTB6" target="_blank">Google Maps link</a>.
+            <div class="iitk-emblem-row">
+              <img
+                src="/img/iit-kanpur-logo-360.png"
+                alt="IIT Kanpur emblem"
+                class="iitk-emblem-row__img"
+              />
+              <div>
+                <div style="font-weight: 600; color: var(--ink-primary); font-size: 0.96875rem;">
+                  Indian Institute of Technology Kanpur
+                </div>
+                <div style="font-size: 0.9rem; color: var(--ink-muted);">
+                  Department of Computer Science and Engineering
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="guidelines-panel" aria-labelledby="guidelines-heading">
+            <div class="guidelines-panel__eyebrow">Note for Students, Researchers &amp; PostDocs</div>
+            <h2 id="guidelines-heading">Guidelines for Reaching Exploration Lab</h2>
+
+            <div class="guideline-block">
+              <h3>Course-Related Meetings &amp; Office Hours</h3>
+              <p>
+                If you want to meet regarding a course offered by Exploration Lab faculty, <strong>do not schedule a meeting via Calendly</strong>—your meeting invite will likely be labeled as spam. Please refer to the office hours listed on the respective <a href="/courses">course webpage</a>.
+              </p>
+            </div>
+
+            <div class="guideline-block">
+              <h3>Research Internships (Minimum 6 Months)</h3>
+              <p>
+                Thank you for showing interest in pursuing a research project at Exploration Lab. If you are interested in a research internship, please fill out the{' '}
+                <a href="https://forms.gle/TGY8fgB7CRUFpTfu5" target="_blank" rel="noopener noreferrer">
+                  Exploration Lab Internship Form ↗
+                </a>. <strong>Please do not email regarding research internships</strong>; such emails automatically go into spam.
+              </p>
+              <p>
+                Exploration Lab <strong>does not offer any short-term internships</strong>. There is no shortcut to research—research is a slow, dedicated process that takes time. We do not offer internships shorter than <strong>6 months</strong>, so please do not submit the form if you are looking for short-term research. If there is an opening and a strong match, the lab will contact you directly.
+              </p>
+            </div>
+
+            <div class="guideline-block">
+              <h3>Required Email Format &amp; Subject Tags</h3>
+              <p>
+                Automated email filters are active—emails that do not adhere to the format below are likely to end up in spam. Please write clearly and directly (no need for a statement of purpose) about your research experience, specifically mention the project or research area at Exploration Lab you are interested in, and <strong>include a web link to your CV (no attachments please)</strong>.
+              </p>
+
+              <div class="subject-table" id="contact-subject-table">
+                {subjectTags.map((row) => (
+                  <div class="subject-row">
+                    <span class="subject-row__track">{row.track}</span>
+                    {row.isForm ? (
+                      <a
+                        href="https://forms.gle/TGY8fgB7CRUFpTfu5"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="subject-row__tag"
+                      >
+                        Submit Internship Form ↗
+                      </a>
+                    ) : (
+                      <span class="subject-row__tag">
+                        <code>{row.subject}</code>
+                        <button type="button" class="copy-tag-btn" data-copy-subject={row.subject}>
+                          Copy
+                        </button>
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <p class="guidelines-closing">
+              We all have limited time, so let&apos;s make the best use of it! The lab will try its best to review inquiries, though due to limited resources and time we might not be able to respond to every request.
             </p>
-        </section>
-    </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+
     <Footer />
-</body>
+
+    <script is:inline>
+      (function () {
+        var table = document.getElementById('contact-subject-table');
+        if (!table) return;
+        table.addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-copy-subject]');
+          if (!btn) return;
+          var val = btn.getAttribute('data-copy-subject') || '';
+          if (!val) return;
+          var orig = btn.textContent;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(val).then(function () {
+              btn.textContent = 'Copied';
+              setTimeout(function () { btn.textContent = orig; }, 1400);
+            });
+          } else {
+            var ta = document.createElement('textarea');
+            ta.value = val;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch (err) {}
+            document.body.removeChild(ta);
+            btn.textContent = 'Copied';
+            setTimeout(function () { btn.textContent = orig; }, 1400);
+          }
+        });
+      })();
+    </script>
+  </body>
 </html>

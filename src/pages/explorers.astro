@@ -1,457 +1,610 @@
 ---
-import '../scss/global.scss';
-import '../scss/explorers.scss';
-// Component Imports
 import MainHead from '../components/MainHead.astro';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
+import { placeholderPeople, type PlaceholderPerson } from '../data/placeholders';
 
-// Constants
-const { title = 'Explorers' } = Astro.props;
-const pis = [
-	{
-		name: '',
-		link: '',
-		photo: '',
-		desc: ''
-	},
-	{
-		name: 'Dr. Ashutosh Modi',
-		link: 'https://ashutosh-modi.github.io/',
-		photo: 'https://ashutosh-modi.github.io/pictures/Ashutosh-New.jpg',
-		desc: 'Associate Professor (Department of Computer Science Engineering - IIT Kanpur)'
-	},
-]
-const phds = [
-	{
-		name: 'Abhinav Joshi',
-		link: 'https://www.cse.iitk.ac.in/users/ajoshi/',
-		photo: 'https://www.cse.iitk.ac.in/users/ajoshi/images/self_image.png',
-		desc: '2020 (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Divyaksh Shukla',
-		link: 'https://divyakshshukla.com',
-		photo: 'https://www.cse.iitk.ac.in/profileimages/divyaksh.jpg',
-		desc: '2023 (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Sanjeet Singh',
-		link: 'https://sites.google.com/view/sanjeet-singh/',
-		photo: '/img/profile-picture/Sanjeet-Singh.jpg',
-		desc: '2023 (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Deepali Mishra',
-		link: 'https://mishra-deepali.github.io/portfolio/',
-		photo: '/img/team/deepali.jpg',
-		desc: '2023 (Joint Doctorate, Asian Institute of Technology & Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Anjali Chouhan',
-		link: 'https://anjalicse001.github.io/',
-		photo: '/img/profile-picture/Anjali Chouhan.jpg',
-		desc: '2024 (Computer Science Engineering - IIT Kanpur)'
-	},
-    {
-		name: 'Areej Ahmed',
-		link: '#',
-		photo: '#',
-		desc: '2026 (Computer Science Engineering - IIT Kanpur)'
-	},
-    {
-		name: 'Mrinal Devnath',
-		link: '#',
-		photo: '#',
-		desc: '2026 (Computer Science Engineering - IIT Kanpur)'
-	}
-];
-const grads = [
-    {
-		name: 'Pushkar Bharadwaj',
-		link: 'https://pushkarbhardwaj1.github.io/',
-		photo: '/img/team/pushkarb_sq.jpg',
-		desc: '2023 (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Tafazzul Nadeem',
-		link: '#',
-		photo: '/img/profile-picture/Tafazzul-Nadeem.jpg',
-		desc: 'MS-Research 2023 (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Chaitanya Patil',
-		link: '#',
-		photo: '/img/profile-picture/Chaitanya-Patil.jpeg',
-		desc: 'Mtech 2024 (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Dattatreya Pokala',
-		link: '#',
-		photo: '/img/profile-picture/dattatreya pokala.jpg',
-		desc: 'Mtech 2024 (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Gautam Raj',
-		link: '#',
-		photo: '/img/profile-picture/gautam raj.jpeg',
-		desc: 'Mtech 2024 (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Junth Basnet',
-		link: '#',
-		photo: '/img/profile-picture/Junth Basnet.jpeg',
-		desc: 'Mtech 2024 (Computer Science Engineering - IIT Kanpur)'
-	},
+// Two placeholder people; the real members are loaded from the CMS (see the script below).
+const membersOf = (role: string) => placeholderPeople.filter((p) => p.role === role);
 
-	{
-		name: 'Aman Kumar Singh',
-		link: '#',
-		photo: '/img/profile-picture/Aman Kumar Singh.JPG',
-		desc: 'Mtech 2024 (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Prabhakar Pandey',
-		link: '#',
-		photo: '/img/profile-picture/PRABHAKAR PANDEY.JPG',
-		desc: 'Mtech 2024 (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Himalaya Kaushik',
-		link: '#',
-		photo: '/img/profile-picture/Himalaya Kaushik.jpeg',
-		desc: 'Mtech 2024 (Computer Science Engineering - IIT Kanpur)'
-	},
-	
+const activeGroups = [
+  { id: 'pi', title: 'Principal Investigator', members: membersOf('pi') },
+  { id: 'phd', title: 'PhD Students', members: membersOf('phd') },
+  { id: 'ms', title: 'MS Students', members: membersOf('ms') },
+  { id: 'mtech', title: 'MTech Students', members: membersOf('mtech') },
+  { id: 'ug', title: 'BTech Students', members: membersOf('ug') },
+  { id: 'ra', title: 'Research Associates', members: membersOf('ra') },
+];
 
+// Collapsible groups, listed after the active groups in this order. Each is a dropdown card that stays closed until clicked.
+// Alumni is always on the page; Graduate Researchers appears as soon as somebody has that role in the CMS.
+const dropdownGroups = [
+  { id: 'graduate', title: 'Graduate Researchers', alwaysShow: false, members: membersOf('graduate') },
+  { id: 'alumni', title: 'Alumni', alwaysShow: true, members: membersOf('alumni') },
 ];
-const ugs = [
-	
-	{
-		name: 'Ritesh Baviskar',
-		link: 'https://www.linkedin.com/in/ritesh-baviskar-58baab271/',
-		photo: '/img/profile-picture/Ritesh-Baviskar.jpg',
-		desc: 'Btech (Computer Science Engineering - IIT Kanpur)'
-	},
-	
-];
-const ras = [
-   {
-		name: 'Shivani Mishra',
-		link: 'https://www.linkedin.com/in/shivani-mishra-647797191?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app',
-		photo: '/img/profile-picture/Shivani-Mishra.jpg',
-		desc: 'Research Associate (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Pooja Harde',
-		link: 'http://www.linkedin.com/in/pooja-harde',
-		photo: '/img/profile-picture/Pooja Harde.jpg',
-		desc: 'Research Associate (Computer Science Engineering - IIT Kanpur)'
-	},
-];
-const alumini = [
-   	{
-		name: 'Areeb Ahmad',
-		link: 'https://in.linkedin.com/in/areeb-ahmad-987b56143',
-		photo: 'https://www.cse.iitk.ac.in/profileimages/default.png',
-		desc: 'Research Associate (Computer Science Engineering - IIT Kanpur)'
-	},
-    {
-		name: 'Akshat Sharma',
-		link: 'https://www.linkedin.com/in/akshat-sharma-0b19881b2/',
-		photo: '/img/profile-picture/Akshat-Sharma.jpeg',
-		desc: 'Btech (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Sai Kiran Tanikella',
-		link: 'https://www.linkedin.com/in/kiran-tanikella',
-		photo: '/img/profile-picture/Saikiran-Tanikella.jpeg',
-		desc: 'Mtech (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Bhavya Gupta',
-		link: 'https://www.linkedin.com/in/bhavya-gupta-685325163?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app',
-		photo: '/img/profile-picture/Bhavya-Gupta.jpg',
-		desc: 'MTech (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Shreyasi Mandal',
-		link: 'https://www.linkedin.com/in/shreyasi-mandal-929778210/',
-		photo: '/img/profile-picture/Shreyasi-Mandal.jpeg',
-		desc: 'Btech (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Vaibhav Sharma',
-		link: 'https://www.linkedin.com/in/vshs',
-		photo: '/img/profile-picture/Vaibhav-Sharma.jpg',
-		desc: 'MS-Research 2022 (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Dhananjay Sanjay Ghumare',
-		link: '#',
-		photo: 'https://www.cse.iitk.ac.in/profileimages/default.png',
-		desc: 'MS-Research 2022 (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Yashwanth Holla',
-		link: 'http://www.linkedin.com/in/yashwanth-holla-014661170',
-		photo: '/img/profile-picture/Yashwanth-Holla.png',
-		desc: 'Mtech 2023 (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Siddhant Shivdutt Singh',
-		link: 'https://www.linkedin.com/in/siddhant-singh-2002/',
-		photo: '/img/profile-picture/Siddhant-Singh.png',
-		desc: 'BS-MS (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Harsh Bihany',
-		link: 'https://www.linkedin.com/in/harsh-bihany-b21a88230/',
-		photo: '/img/profile-picture/Harsh-Bihany.JPG',
-		desc: 'Btech (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Shubham Patel',
-		link: 'https://www.linkedin.com/in/shubham-patel-iitk/',
-		photo: '/img/profile-picture/Shubham-Patel.png',
-		desc: 'Btech (Computer Science Engineering - IIT Kanpur)'
-	},
-	{
-		name: 'Saranya Pal',
-		link: 'https://www.linkedin.com/in/saranya-pal-387672233/',
-		photo: '/img/profile-picture/Saranya-Pal.jpeg',
-		desc: 'Btech 2022 (Computer Science Engineering - IIT Kanpur)'
-	},
-	];
+const isListed = (grp: { alwaysShow: boolean; members: PlaceholderPerson[] }) => grp.alwaysShow || grp.members.length > 0;
+
+function getInitials(name: string): string {
+  return name
+    .replace(/^Dr\.\s*/i, '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('');
+}
+
+function hasPhoto(person: PlaceholderPerson): boolean {
+  return Boolean(person.photo && person.photo !== '#' && person.photo.trim() !== '');
+}
+
+function hasLink(person: PlaceholderPerson): boolean {
+  return Boolean(person.link && person.link !== '#' && person.link.trim() !== '');
+}
 ---
 
 <html lang="en">
-	<head>
-		<MainHead />
-		<style>
-			body {
-				font-family: 'Arial', sans-serif;
-				margin: 0;
-				padding: 0;
-				background-color: #f4f4f4;
-			}
-			.card img {
-				object-fit: cover; /* Ensures the image fills the area without distortion */
-                width: 100%; /* Matches the parent element width */
-                height: 100%; /* Matches the parent element height */
-                aspect-ratio: 1/1; /* Makes the image square */
-                border-radius: 10%; 
-			}
+  <head>
+    <MainHead
+      title="Explorers — Exploration Lab, IIT Kanpur"
+      description="Faculty, PhD scholars, MS students, MTech students, BTech students, Research Associates, Graduate Researchers, and Alumni of Exploration Lab, CSE, IIT Kanpur."
+    />
+    <style is:global>
+      .people-filters {
+        margin-bottom: 2.25rem;
+      }
 
-		</style>
-	</head>
-	<body>
-		<Navbar active="explorers" />
-        <div class="custom-container">
-			<div class="accordion" id="accordionExplorers">
-				<div class="accordion-item">
-					<h2 class="accordion-header" id="panel-piHeading">
-						<button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panel-piCollapse" aria-expanded="true" aria-controls="panelsStayOpen-collapseOne">
-						<h5>PI / Professors</h5>
-						</button>
-					</h2>
-					<div id="panel-piCollapse" class="accordion-collapse collapse show" aria-labelledby="panel-piHeading">
-						<div class="accordion-body">
-							<div class="row">
-								{pis.map((student) => {if (student.desc == '') return (<div class="col-md-4"></div>); else return(
-									<div class="col-md-12">
-										<a href={student.link} target="_blank" style="text-decoration: none;">
-											<div class="card mb-3">
-												<div class="row g-0">
-													<div class="col-4">
-														<img src={student.photo} class="img-fluid rounded-start" alt="...">
-													</div>
-													<div class="col-8 d-flex align-items-center">
-														<div class="card-body">
-															<h5 class="card-title">{student.name}</h5>
-														</div>
-													</div>
-												</div>
-											</div>
-										</a>
-									</div>
-								)})}
-							</div>
-						</div>
-					</div>
-				</div>
-				<div class="accordion-item">
-					<h2 class="accordion-header" id="panel-phdHeading">
-						<button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panel-phdCollapse" aria-expanded="true" aria-controls="panelsStayOpen-collapseOne">
-						<h5>PhD Students</h5>
-						</button>
-					</h2>
-					<div id="panel-phdCollapse" class="accordion-collapse collapse show" aria-labelledby="panel-phdHeading">
-						<div class="accordion-body">
-							<div class="row">
-								{phds.map((student) => (
-									<div class="col-md-6">
-										<a href={student.link} target="_blank" style="text-decoration: none;">
-											<div class="card mb-3" style="max-width: 540px;">
-												<div class="row g-0">
-													<div class="col-4">
-														<img src={student.photo} class="img-fluid rounded-start" alt="...">
-													</div>
-													<div class="col-8 d-flex align-items-center">
-														<div class="card-body">
-															<h5 class="card-title">{student.name}</h5>
-															<p class="card-text">{student.desc}</p>
-														</div>
-													</div>
-												</div>
-											</div>
-										</a>
-									</div>
-								))}
-							</div>
-						</div>
-					</div>
-				</div>
+      .people-group {
+        margin-bottom: 3rem;
+      }
 
-				<div class="accordion-item">
-					<h2 class="accordion-header" id="panel-gradHeading">
-						<button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panel-gradCollapse" aria-expanded="true" aria-controls="panelsStayOpen-collapseOne">
-						<h5>Graduate Students</h5>
-						</button>
-					</h2>
-					<div id="panel-gradCollapse" class="accordion-collapse collapse show" aria-labelledby="panel-gradHeading">
-						<div class="accordion-body">
-							<div class="row">
-								{grads.map((student) => (
-									<div class="col-md-6">
-										<a href={student.link} target="_blank" style="text-decoration: none;">
-											<div class="card mb-3" style="max-width: 540px;">
-												<div class="row g-0">
-													<div class="col-4">
-														<img src={student.photo} class="img-fluid rounded-start" alt="...">
-													</div>
-													<div class="col-8 d-flex align-items-center">
-														<div class="card-body">
-															<h5 class="card-title">{student.name}</h5>
-															<p class="card-text">{student.desc}</p>
-														</div>
-													</div>
-												</div>
-											</div>
-										</a>
-									</div>
-								))}
-							</div>
-						</div>
-					</div>
-				</div>
+      .people-group.is-hidden {
+        display: none;
+      }
 
-				<div class="accordion-item">
-					<h2 class="accordion-header" id="panel-ugHeading">
-						<button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panel-ugCollapse" aria-expanded="true" aria-controls="panelsStayOpen-collapseOne">
-						<h5>Under-Graduate Students</h5>
-						</button>
-					</h2>
-					<div id="panel-ugCollapse" class="accordion-collapse collapse show" aria-labelledby="panel-ugHeading">
-						<div class="accordion-body">
-							<div class="row">
-								{ugs.map((student) => (
-									<div class="col-md-6">
-										<a href={student.link} target="_blank" style="text-decoration: none;">
-											<div class="card mb-3" style="max-width: 540px;">
-												<div class="row g-0">
-													<div class="col-4">
-														<img src={student.photo} class="img-fluid rounded-start" alt="...">
-													</div>
-													<div class="col-8 d-flex align-items-center">
-														<div class="card-body">
-															<h5 class="card-title">{student.name}</h5>
-															<p class="card-text">{student.desc}</p>
-														</div>
-													</div>
-												</div>
-											</div>
-										</a>
-									</div>
-								))}
-							</div>
-						</div>
-					</div>
-				</div>
+      .people-group__header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding-bottom: 0.75rem;
+        margin-bottom: 1.5rem;
+        border-bottom: 1px solid var(--border-hairline);
+      }
 
-				<div class="accordion-item">
-					<h2 class="accordion-header" id="panel-raHeading">
-						<button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panel-raCollapse" aria-expanded="true" aria-controls="panelsStayOpen-collapseOne">
-						<h5>Research Assistants</h5>
-						</button>
-					</h2>
-					<div id="panel-raCollapse" class="accordion-collapse collapse show" aria-labelledby="panel-raHeading">
-						<div class="accordion-body">
-							<div class="row">
-								{ras.map((student) => (
-									<div class="col-md-6">
-										<a href={student.link} target="_blank" style="text-decoration: none;">
-											<div class="card mb-3" style="max-width: 540px;">
-												<div class="row g-0">
-													<div class="col-4">
-														<img src={student.photo} class="img-fluid rounded-start" alt="...">
-													</div>
-													<div class="col-8 d-flex align-items-center">
-														<div class="card-body">
-															<h5 class="card-title">{student.name}</h5>
-															<p class="card-text">{student.desc}</p>
-														</div>
-													</div>
-												</div>
-											</div>
-										</a>
-									</div>
-								))}
-							</div>
-						</div>
-					</div>
-				</div>
+      .people-group__title {
+        font-size: 1.375rem;
+        margin: 0;
+      }
 
+      .people-group__count {
+        font-family: var(--font-mono);
+        font-size: 0.8125rem;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+      }
 
-				<div class="accordion-item">
-					<h2 class="accordion-header" id="panel-raHeading">
-						<button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panel-raCollapse" aria-expanded="true" aria-controls="panelsStayOpen-collapseOne">
-						<h5>Alumini</h5>
-						</button>
-					</h2>
-					<div id="panel-raCollapse" class="accordion-collapse collapse show" aria-labelledby="panel-raHeading">
-						<div class="accordion-body">
-							<div class="row">
-								{alumini.map((student) => (
-									<div class="col-md-6">
-										<a href={student.link} target="_blank" style="text-decoration: none;">
-											<div class="card mb-3" style="max-width: 540px;">
-												<div class="row g-0">
-													<div class="col-4">
-														<img src={student.photo} class="img-fluid rounded-start" alt="...">
-													</div>
-													<div class="col-8 d-flex align-items-center">
-														<div class="card-body">
-															<h5 class="card-title">{student.name}</h5>
-															<p class="card-text">{student.desc}</p>
-														</div>
-													</div>
-												</div>
-											</div>
-										</a>
-									</div>
-								))}
-							</div>
-						</div>
-					</div>
-				</div>
+      .people-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.25rem;
+      }
 
+      @media (min-width: 640px) {
+        .people-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
 
-			</div>
+      @media (min-width: 1024px) {
+        .people-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+
+      .people-grid--pi {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      @media (min-width: 768px) {
+        .people-grid--pi {
+          grid-template-columns: minmax(0, 620px);
+        }
+      }
+
+      .person-card {
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        background-color: var(--bg-elevated);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+        transition: border-color var(--duration-fast) var(--ease-out);
+      }
+
+      .person-card:hover {
+        border-color: var(--border-strong);
+      }
+
+      .person-avatar {
+        position: relative;
+        width: 76px;
+        height: 76px;
+        flex-shrink: 0;
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .people-grid--pi .person-avatar {
+        width: 96px;
+        height: 96px;
+      }
+
+      .person-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        position: relative;
+        z-index: 2;
+      }
+
+      .person-avatar__initials {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 1.25rem;
+        color: var(--accent-primary);
+        z-index: 1;
+      }
+
+      .person-info {
+        min-width: 0;
+      }
+
+      .person-name {
+        font-family: var(--font-display);
+        font-size: 1.0625rem;
+        font-weight: 600;
+        color: var(--ink-primary);
+        margin-bottom: 0.25rem;
+      }
+
+      .person-desc {
+        font-size: 0.875rem;
+        line-height: 1.45;
+        color: var(--ink-secondary);
+        margin-bottom: 0.4rem;
+      }
+
+      .person-link {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--accent-primary);
+      }
+
+      .person-link:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      /* Collapsible dropdown cards: Graduate Researchers and Alumni (closed until clicked) */
+      .people-dropdown {
+        margin-top: 2.5rem;
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+        background-color: var(--bg-subtle);
+        overflow: hidden;
+      }
+
+      .people-dropdown__toggle {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.25rem 1.5rem;
+        background: transparent;
+        border: 0;
+        text-align: left;
+        cursor: pointer;
+        color: var(--ink-primary);
+      }
+
+      .people-dropdown__toggle:hover {
+        background-color: var(--bg-surface);
+      }
+
+      .people-dropdown__left {
+        display: flex;
+        align-items: baseline;
+        gap: 0.875rem;
+      }
+
+      .people-dropdown__title {
+        font-family: var(--font-display);
+        font-size: 1.375rem;
+        font-weight: 700;
+        margin: 0;
+      }
+
+      .people-dropdown__chevron {
+        font-family: var(--font-mono);
+        font-size: 0.9375rem;
+        color: var(--accent-primary);
+        transition: transform 180ms var(--ease-out);
+      }
+
+      .people-dropdown__toggle[aria-expanded='true'] .people-dropdown__chevron {
+        transform: rotate(180deg);
+      }
+
+      .people-dropdown__panel {
+        display: none;
+        padding: 0 1.5rem 1.5rem;
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .people-dropdown__panel.is-open {
+        display: block;
+        padding-top: 1.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <Navbar active="explorers" />
+
+    <main>
+      <section class="page-header">
+        <div class="el-container">
+          <div class="page-header__kicker">
+            <span class="page-header__accent-dot">Explorers</span>
+            <span aria-hidden="true">·</span>
+            <span>Research Group &amp; Alumni</span>
+          </div>
+          <h1 class="page-header__title">Explorers</h1>
+          <p class="page-header__lead">
+            Faculty, doctoral scholars, MS students, MTech students, BTech students, research associates, graduate researchers, and alumni of Exploration Lab at IIT Kanpur.
+          </p>
         </div>
-		<script>
-			import 'bootstrap/js/dist/collapse'
-		</script>
-		<Footer />
-	</body>
+      </section>
+
+      <section class="el-section">
+        <div class="el-container">
+          <div class="filter-bar people-filters" id="people-filters" role="group" aria-label="Filter explorers by role">
+            <button type="button" class="filter-btn is-active" data-role-filter="all">
+              Active Explorers
+            </button>
+            {activeGroups.map((grp) => (
+              <button type="button" class="filter-btn" data-role-filter={grp.id}>
+                {grp.title}
+              </button>
+            ))}
+            {dropdownGroups.filter(isListed).map((grp) => (
+              <button type="button" class="filter-btn" data-role-filter={grp.id}>
+                {grp.title}
+              </button>
+            ))}
+          </div>
+
+          <div id="people-active-groups" data-cms-list>
+
+          {activeGroups.filter((grp) => grp.members.length > 0).map((grp) => (
+            <section class="people-group" data-group-id={grp.id} aria-labelledby={`heading-${grp.id}`}>
+              <div class="people-group__header">
+                <h2 class="people-group__title" id={`heading-${grp.id}`}>{grp.title}</h2>
+              </div>
+
+              <div class:list={['people-grid', { 'people-grid--pi': grp.id === 'pi' }]}>
+                {grp.members.map((person) => (
+                  <article class="person-card">
+                    <div class="person-avatar">
+                      <span class="person-avatar__initials" aria-hidden="true">
+                        {getInitials(person.name)}
+                      </span>
+                      {hasPhoto(person) && (
+                        <img
+                          src={person.photo}
+                          alt={person.name}
+                          loading="lazy"
+                          onerror="this.style.display='none'"
+                        />
+                      )}
+                    </div>
+                    <div class="person-info">
+                      <h3 class="person-name">{person.name}</h3>
+                      <p class="person-desc">{person.desc}</p>
+                      {hasLink(person) && (
+                        <a
+                          href={person.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="person-link"
+                        >
+                          Profile / Homepage ↗
+                        </a>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ))}
+
+          </div>
+
+          <!-- Collapsible dropdowns, closed by default and opened on click: Graduate Researchers, then Alumni -->
+          {dropdownGroups.map((grp) => (
+            <section
+              class="people-dropdown"
+              id={`${grp.id}-section`}
+              data-group-id={grp.id}
+              style={isListed(grp) ? undefined : 'display: none'}
+            >
+              <button
+                type="button"
+                class="people-dropdown__toggle"
+                id={`${grp.id}-dropdown-btn`}
+                aria-expanded="false"
+                aria-controls={`${grp.id}-dropdown-panel`}
+              >
+                <div class="people-dropdown__left">
+                  <h2 class="people-dropdown__title">{grp.title}</h2>
+                  <span class="people-group__count" id={`${grp.id}-count-label`}>Click to view</span>
+                </div>
+                <span class="people-dropdown__chevron" aria-hidden="true">▾</span>
+              </button>
+
+              <div class="people-dropdown__panel" id={`${grp.id}-dropdown-panel`}>
+                <div class="people-grid" id={`${grp.id}-grid`} data-cms-list>
+                  {grp.members.map((person) => (
+                    <article class="person-card">
+                      <div class="person-avatar">
+                        <span class="person-avatar__initials" aria-hidden="true">
+                          {getInitials(person.name)}
+                        </span>
+                        {hasPhoto(person) && (
+                          <img
+                            src={person.photo}
+                            alt={person.name}
+                            loading="lazy"
+                            onerror="this.style.display='none'"
+                          />
+                        )}
+                      </div>
+                      <div class="person-info">
+                        <h3 class="person-name">{person.name}</h3>
+                        <p class="person-desc">{person.desc}</p>
+                        {hasLink(person) && (
+                          <a
+                            href={person.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="person-link"
+                          >
+                            Profile / Homepage ↗
+                          </a>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            </section>
+          ))}
+        </div>
+      </section>
+    </main>
+
+    <Footer />
+
+    <script>
+      import { fetchCollectionOrdered } from '../lib/firebase-public';
+      import { escHtml, isFilled } from '../lib/cms-sync';
+
+      const filtersEl = document.getElementById('people-filters');
+      const activeGroupsWrap = document.getElementById('people-active-groups');
+      let currentRoleFilter = 'all';
+
+      // The collapsible cards (Graduate Researchers, Alumni) share one set of element ids: <id>-section, -dropdown-btn,
+      // -dropdown-panel, -grid and -count-label. `alwaysShow` cards stay on the page when empty; the others only
+      // appear once at least one person has that role.
+      interface DropdownGroup {
+        id: string;
+        title: string;
+        alwaysShow: boolean;
+        section: HTMLElement | null;
+        btn: HTMLElement | null;
+        panel: HTMLElement | null;
+        grid: HTMLElement | null;
+        count: HTMLElement | null;
+        memberCount: number;
+      }
+
+      function dropdownGroup(id: string, title: string, alwaysShow: boolean): DropdownGroup {
+        const grid = document.getElementById(`${id}-grid`);
+        return {
+          id,
+          title,
+          alwaysShow,
+          section: document.getElementById(`${id}-section`),
+          btn: document.getElementById(`${id}-dropdown-btn`),
+          panel: document.getElementById(`${id}-dropdown-panel`),
+          grid,
+          count: document.getElementById(`${id}-count-label`),
+          memberCount: grid ? grid.querySelectorAll('.person-card').length : 0,
+        };
+      }
+
+      // Same order as on the page: Graduate Researchers, then Alumni.
+      const dropdowns: DropdownGroup[] = [
+        dropdownGroup('graduate', 'Graduate Researchers', false),
+        dropdownGroup('alumni', 'Alumni', true),
+      ];
+
+      function isListed(d: DropdownGroup): boolean {
+        return d.alwaysShow || d.memberCount > 0;
+      }
+
+      function setDropdownOpen(d: DropdownGroup, isOpen: boolean) {
+        if (!d.btn || !d.panel) return;
+        d.btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        d.panel.classList.toggle('is-open', isOpen);
+      }
+
+      dropdowns.forEach((d) => {
+        const btn = d.btn;
+        if (!btn) return;
+        btn.addEventListener('click', () => {
+          setDropdownOpen(d, btn.getAttribute('aria-expanded') !== 'true');
+        });
+      });
+
+      function applyRoleFilter(target: string) {
+        currentRoleFilter = target;
+        const activeSections = document.querySelectorAll('.people-group');
+        const targetIsDropdown = dropdowns.some((d) => d.id === target);
+
+        if (filtersEl) {
+          filtersEl.querySelectorAll('[data-role-filter]').forEach((b) => {
+            b.classList.toggle('is-active', b.getAttribute('data-role-filter') === target);
+          });
+        }
+
+        // A dropdown filter hides every active group; "all" shows them; a group filter shows only that group.
+        activeSections.forEach((sec) => {
+          const id = sec.getAttribute('data-group-id');
+          sec.classList.toggle('is-hidden', targetIsDropdown || (target !== 'all' && id !== target));
+        });
+
+        // A dropdown is visible under "all" and under its own filter (opened by its own filter, closed under "all").
+        dropdowns.forEach((d) => {
+          if (d.section) {
+            d.section.style.display = isListed(d) && (target === 'all' || target === d.id) ? 'block' : 'none';
+          }
+          setDropdownOpen(d, target === d.id);
+        });
+      }
+
+      if (filtersEl) {
+        filtersEl.addEventListener('click', (e) => {
+          const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-role-filter]');
+          if (!btn) return;
+          applyRoleFilter(btn.getAttribute('data-role-filter') || 'all');
+        });
+      }
+
+      function initialsOf(name: string): string {
+        return name
+          .replace(/^Dr\.\s*/i, '')
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((part) => part[0]?.toUpperCase() || '')
+          .join('');
+      }
+
+      function sanitizePhotoUrl(raw?: string): string {
+        return isFilled(raw) ? String(raw).trim() : '';
+      }
+
+      function renderPersonCard(person: any): string {
+        const photoSrc = sanitizePhotoUrl(person.photo);
+        const imgHtml = isFilled(photoSrc)
+          ? `<img src="${escHtml(photoSrc)}" alt="${escHtml(person.name)}" loading="lazy" onerror="this.style.display='none'" />`
+          : '';
+        const linkHtml = isFilled(person.link)
+          ? `<a href="${escHtml(person.link)}" target="_blank" rel="noopener noreferrer" class="person-link">Profile / Homepage ↗</a>`
+          : '';
+        return `
+          <article class="person-card">
+            <div class="person-avatar">
+              <span class="person-avatar__initials" aria-hidden="true">${escHtml(initialsOf(person.name || ''))}</span>
+              ${imgHtml}
+            </div>
+            <div class="person-info">
+              <h3 class="person-name">${escHtml(person.name)}</h3>
+              <p class="person-desc">${escHtml(person.desc || '')}</p>
+              ${linkHtml}
+            </div>
+          </article>`;
+      }
+
+      async function syncPeopleFromCms() {
+        try {
+          const people = await fetchCollectionOrdered<any>('people');
+          if (!people.length || !activeGroupsWrap) return;
+
+          const activeSpecs = [
+            { id: 'pi', title: 'Principal Investigator' },
+            { id: 'phd', title: 'PhD Students' },
+            { id: 'ms', title: 'MS Students' },
+            { id: 'mtech', title: 'MTech Students' },
+            { id: 'ug', title: 'BTech Students' },
+            { id: 'ra', title: 'Research Associates' },
+          ];
+
+          const groups = activeSpecs.map((spec) => ({
+            ...spec,
+            members: people.filter((p) => p.role === spec.id),
+          }));
+          // Fill the dropdown cards first, so the filter bar below knows which of them have members.
+          dropdowns.forEach((d) => {
+            const list = people.filter((p) => p.role === d.id);
+            d.memberCount = list.length;
+            if (d.count) d.count.textContent = 'Click to view';
+            if (d.grid) d.grid.innerHTML = list.map(renderPersonCard).join('');
+          });
+
+          if (filtersEl) {
+            filtersEl.innerHTML =
+              `<button type="button" class="filter-btn ${currentRoleFilter === 'all' ? 'is-active' : ''}" data-role-filter="all">Active Explorers</button>` +
+              groups
+                .map(
+                  (grp) =>
+                    `<button type="button" class="filter-btn ${currentRoleFilter === grp.id ? 'is-active' : ''}" data-role-filter="${grp.id}">${escHtml(grp.title)}</button>`
+                )
+                .join('') +
+              dropdowns
+                .filter(isListed)
+                .map(
+                  (d) =>
+                    `<button type="button" class="filter-btn ${currentRoleFilter === d.id ? 'is-active' : ''}" data-role-filter="${d.id}">${escHtml(d.title)}</button>`
+                )
+                .join('');
+          }
+
+          activeGroupsWrap.innerHTML = groups
+            .filter((g) => g.members.length > 0)
+            .map(
+              (grp) => `
+              <section class="people-group" data-group-id="${grp.id}" aria-labelledby="heading-${grp.id}">
+                <div class="people-group__header">
+                  <h2 class="people-group__title" id="heading-${grp.id}">${escHtml(grp.title)}</h2>
+                </div>
+                <div class="people-grid ${grp.id === 'pi' ? 'people-grid--pi' : ''}">
+                  ${grp.members.map(renderPersonCard).join('')}
+                </div>
+              </section>`
+            )
+            .join('');
+
+          applyRoleFilter(currentRoleFilter);
+        } catch {
+          // Retain static directory on failure
+        }
+      }
+
+      syncPeopleFromCms();
+    </script>
+  </body>
 </html>

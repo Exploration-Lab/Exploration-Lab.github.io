@@ -1,0 +1,10 @@
+{
+  "projectId": "exploration-lab-cms",
+  "appId": "1:608082225556:web:3896e2755331e41e600781",
+  "apiKey": "AIzaSyAT01ByKsV4lFVoEITg_hDKv8BhEEyBFCE",
+  "authDomain": "exploration-lab-cms.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "exploration-lab-cms.firebasestorage.app",
+  "messagingSenderId": "608082225556",
+  "measurementId": "G-QB9V4V973C"
+}

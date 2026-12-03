@@ -1,199 +1,617 @@
 ---
-// imports
-import '../scss/global.scss';
-import '../scss/about.scss';
-
 import MainHead from '../components/MainHead.astro';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
-const title = 'About';
+import { placeholderAboutSlides, placeholderFramework } from '../data/placeholders';
+
+// Two placeholder slides; the real photos are loaded from the CMS (see the script below).
+const slides = placeholderAboutSlides.map((s) => ({ src: s.path, caption: s.caption }));
+
+const philosophyItems = [
+  {
+    num: '01',
+    title: 'Data-Grounded & Benchmark-Driven Inquiry',
+    detail:
+      'Reflecting our motto "Exploring Truth via Data," we construct curated benchmarks and testbeds (such as IL-TUR, CISLR, ISLTranslate, iSign, COLD, ScriptWorld, and EtiCor) to evaluate how language and multimodal models behave in realistic scenarios.',
+  },
+  {
+    num: '02',
+    title: 'Responsible, Fair & Privacy-Preserving AI',
+    detail:
+      'We examine ethical alignment, regional cultural sensitivity, and selective Machine Unlearning so pretrained language models remain transparent, unbiased, and respectful of user privacy.',
+  },
+  {
+    num: '03',
+    title: 'Human-Centered Societal Accessibility',
+    detail:
+      'We pair foundational modeling with open-source datasets and real-world community engagement—building tools that lower barriers across Indian judicial understanding and Indian Sign Language communication.',
+  },
+];
+
+const collaborationItems = [
+  {
+    label: 'Institutional Host',
+    title: 'Department of Computer Science and Engineering, IIT Kanpur',
+    detail:
+      'Led by Dr. Ashutosh Modi out of RM-503 and RM-515, mentoring PhD, MS, MTech, and BTech researchers alongside Research Associates.',
+  },
+  {
+    label: 'Research Collaborations',
+    title: 'Multi-Institutional Co-Authorship & Shared Tasks',
+    detail:
+      'Published joint work with researchers across Indian and international academic/legal AI groups—including SemEval LegalEval shared tasks and benchmarks authored alongside colleagues at IIT Kharagpur, IIIT, and partner institutions.',
+  },
+  {
+    label: 'Open Benchmarks & Outreach',
+    title: 'Public Datasets & Kanpur Community Engagement',
+    detail:
+      'Maintains open repositories on GitHub and Hugging Face (IL-TUR, CISLR, ISLTranslate, ScriptWorld, EtiCor) alongside local outreach visits with Deaf and Envision School, Kanpur.',
+  },
+];
 ---
+
 <html lang="en">
-<head>
-    <MainHead />
-    <style>
-        h1 {
-            text-align: center;
-            margin-bottom: 1rem;
+  <head>
+    <MainHead
+      title="About — Exploration Lab, IIT Kanpur"
+      description="About Exploration Lab at the Department of Computer Science and Engineering, IIT Kanpur: our mission, research philosophy, framework, and collaborations."
+    />
+    <style is:global>
+      .about-intro-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 2.5rem;
+        align-items: start;
+      }
+
+      @media (min-width: 960px) {
+        .about-intro-grid {
+          grid-template-columns: 1.05fr 0.95fr;
+          gap: 3.5rem;
         }
-        .slideshow-container {
-            position: relative;
-            max-width: 100%;
-            margin: 1rem auto;
-            /* overflow: hidden; */
+      }
+
+      .about-prose p {
+        font-size: 1.03125rem;
+        line-height: 1.75;
+        max-width: var(--prose-max);
+      }
+
+      .mission-panel {
+        margin-top: 2rem;
+        padding: 1.5rem 1.75rem;
+        background-color: var(--bg-subtle);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+      }
+
+      .mission-panel__label {
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--accent-red);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.5rem;
+      }
+
+      .mission-panel h2 {
+        font-size: 1.375rem;
+        margin-bottom: 0.65rem;
+      }
+
+      .mission-panel p {
+        margin: 0;
+        font-size: 1.03125rem;
+        line-height: 1.7;
+        color: var(--ink-primary);
+      }
+
+      .carousel-card {
+        min-width: 0;
+        width: 100%;
+        background-color: var(--bg-subtle);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+      }
+
+      .carousel-viewport {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        background-color: var(--bg-surface);
+        overflow: hidden;
+      }
+
+      .carousel-slide {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 420ms var(--ease-out), visibility 420ms var(--ease-out);
+      }
+
+      .carousel-slide.is-active {
+        opacity: 1;
+        visibility: visible;
+        z-index: 1;
+      }
+
+      .carousel-slide img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .carousel-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.875rem 1.125rem;
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .carousel-caption {
+        flex: 1;
+        min-width: 0;
+        font-size: 0.875rem;
+        color: var(--ink-secondary);
+        margin: 0;
+      }
+
+      .carousel-btns {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-shrink: 0;
+      }
+
+      .carousel-btn {
+        width: 36px;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-strong);
+        background-color: var(--bg-elevated);
+        color: var(--ink-primary);
+        cursor: pointer;
+      }
+
+      .carousel-btn:hover {
+        border-color: var(--accent-primary);
+        color: var(--accent-primary);
+      }
+
+      .carousel-dots {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding-bottom: 0.875rem;
+      }
+
+      .carousel-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        border: 0;
+        padding: 0;
+        background-color: var(--border-strong);
+        cursor: pointer;
+      }
+
+      .carousel-dot.is-active {
+        background-color: var(--accent-primary);
+        width: 20px;
+      }
+
+      /* Section 3: Research Philosophy */
+      .philosophy-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+
+      @media (min-width: 820px) {
+        .philosophy-grid {
+          grid-template-columns: repeat(3, 1fr);
         }
-        .slide {
-            display: none;
-            text-align: center;
+      }
+
+      .philosophy-card {
+        padding: 1.75rem;
+        background-color: var(--bg-elevated);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+      }
+
+      .philosophy-card__num {
+        font-family: var(--font-mono);
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--accent-red);
+        margin-bottom: 0.75rem;
+      }
+
+      .philosophy-card h3 {
+        font-size: 1.15rem;
+        margin-bottom: 0.65rem;
+      }
+
+      .philosophy-card p {
+        margin: 0;
+        font-size: 0.9375rem;
+        line-height: 1.65;
+        color: var(--ink-secondary);
+      }
+
+      /* Section 4: Research Framework Visual Overview */
+      .framework-figure {
+        margin: 0;
+        background-color: #ffffff;
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+        padding: clamp(1rem, 3vw, 2rem);
+      }
+
+      .framework-figure img {
+        width: 100%;
+        max-height: 560px;
+        object-fit: contain;
+        margin: 0 auto;
+      }
+
+      .framework-caption {
+        margin-top: 1rem;
+        padding-top: 0.875rem;
+        border-top: 1px solid #e2e8f0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        font-size: 0.875rem;
+        color: #475569;
+      }
+
+      /* Section 5: Collaborations and Impact */
+      .collab-list {
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .collab-row {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.5rem 2.5rem;
+        padding-block: 1.5rem;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      @media (min-width: 768px) {
+        .collab-row {
+          grid-template-columns: 240px minmax(0, 1fr);
+          align-items: baseline;
         }
-        .slide img {
-            width: 100%;
-            height: 400px; /*Set a consistent height*/
-            object-fit: scale-down; /* Ensures the image covers the container while maintaining aspect ratio */
-        }
-        .dots {
-            text-align: center;
-            margin-top: 10px;
-        }
-        .dot {
-            display: inline-block;
-            height: 10px;
-            width: 10px;
-            margin: 5px;
-            background-color: #bbb;
-            border-radius: 50%;
-            cursor: pointer;
-            transition: background-color 0.3s ease;
-        }
-        .dot.active {
-            background-color: #717171;
-        }
+      }
+
+      .collab-row__label {
+        font-family: var(--font-mono);
+        font-size: 0.8125rem;
+        color: var(--accent-red);
+        font-weight: 600;
+      }
+
+      .collab-row__title {
+        font-size: 1.15rem;
+        margin-bottom: 0.4rem;
+      }
+
+      .collab-row__detail {
+        margin: 0;
+        font-size: 0.96875rem;
+        line-height: 1.65;
+        color: var(--ink-secondary);
+        max-width: 68ch;
+      }
     </style>
-    <script>
-        let slideIndex = 0;
-        let slideTimeout; // To handle the auto-advance timeout
-
-        function showSlides() {
-            let slides = document.getElementsByClassName("slide");
-            let dots = document.getElementsByClassName("dot");
-            for (let i = 0; i < slides.length; i++) {
-                slides[i].style.display = "none";
-            }
-            slideIndex++;
-            if (slideIndex > slides.length) { slideIndex = 1; }
-            for (let i = 0; i < dots.length; i++) {
-                dots[i].className = dots[i].className.replace(" active", "");
-            }
-            slides[slideIndex - 1].style.display = "block";
-            dots[slideIndex - 1].className += " active";
-            // slideTimeout = setTimeout(showSlides, 5000); // Change slide every 5 seconds
-        }
-        function changeSlide(direction) {
-            // Clear the auto-advance timeout to prevent conflicts
-            clearTimeout(slideTimeout);
-            
-            let slides = document.getElementsByClassName("slide");
-            let dots = document.getElementsByClassName("dot");
-            
-            // Hide all slides
-            for (let i = 0; i < slides.length; i++) {
-                slides[i].style.display = "none";
-            }
-            
-            // Update slide index
-            slideIndex += direction;
-            
-            // Handle wrapping around
-            if (slideIndex > slides.length) { 
-                slideIndex = 1; 
-            } else if (slideIndex < 1) { 
-                slideIndex = slides.length; 
-            }
-            
-            // Remove active class from all dots
-            for (let i = 0; i < dots.length; i++) {
-                dots[i].className = dots[i].className.replace(" active", "");
-            }
-            
-            // Show current slide and activate corresponding dot
-            slides[slideIndex - 1].style.display = "block";
-            dots[slideIndex - 1].className += " active";
-            
-            // // Restart auto-advance timer
-            // slideTimeout = setTimeout(showSlides, 5000);
-        }
-
-        function currentSlide(n) {
-            // Clear the auto-advance timeout
-            clearTimeout(slideTimeout);
-            
-            let slides = document.getElementsByClassName("slide");
-            let dots = document.getElementsByClassName("dot");
-            
-            // Hide all slides
-            for (let i = 0; i < slides.length; i++) {
-                slides[i].style.display = "none";
-            }
-            
-            // Set slide index directly
-            slideIndex = n;
-            
-            // Remove active class from all dots
-            for (let i = 0; i < dots.length; i++) {
-                dots[i].className = dots[i].className.replace(" active", "");
-            }
-            
-            // Show selected slide and activate corresponding dot
-            slides[slideIndex - 1].style.display = "block";
-            dots[slideIndex - 1].className += " active";
-            
-            // // Restart auto-advance timer
-            // slideTimeout = setTimeout(showSlides, 5000);
-        }
-        document.addEventListener("DOMContentLoaded", showSlides);
-        document.querySelector("button.prev").addEventListener("click", () => changeSlide(-1));
-        document.querySelector("button.next").addEventListener("click", () => changeSlide(1));
-        document.querySelectorAll(".dot").forEach((dot, index) => {
-            dot.addEventListener("click", () => currentSlide(index + 1));
-        });
-    </script>
-</head>
-<body>
+  </head>
+  <body>
     <Navbar active="about" />
-    <div class="custom-container">
-        <!-- Slideshow Section -->
-        <div class="slideshow-container">
-            <!-- Left Arrow Button -->
-            <button class="nav-btn prev">&#10094;</button>
-            
-            <div class="slide">
-                <img src="/img/EL-Gallary/EL-project.png" alt="Slide 1">
-            </div>
-            <div class="slide">
-                <img src="/img/EL-Gallary/ACL.jpg" alt="Slide 2">
-            </div>
-            <div class="slide">
-                <img src="/img/EL-Gallary/group-pic.jpg" alt="Slide 3">
-            </div>
-            <div class="slide">
-                <img src="/img/EL-Gallary/diwali.jpg" alt="Slide 4">
-            </div>
-            <div class="slide">
-                <img src="/img/EL-Gallary/diwali2.jpg" alt="Slide 5">
-            </div>
-            
-            <!-- Right Arrow Button -->
-            <button class="nav-btn next">&#10095;</button>
-        </div>
-        <div class="dots">
-            <span class="dot" ></span>
-            <span class="dot" ></span>
-            <span class="dot" ></span>
-            <span class="dot" ></span>
-            <span class="dot" ></span>
-        </div>
 
-
-        <!-- About Section -->
-        <div class="about-section">
-            <h1>Exploration Lab</h1>
-            <p>
-                Welcome to the Exploration Lab at IIT Kanpur! We focus on Natural Language Understanding and are dedicated to developing innovative ways 
-                to help machines interpret and process human language more effectively. Our research explores a variety of cutting-edge areas, including:
-            </p>
-            <ul>
-                <li><b>Multimodal Machine Learning:</b> Combining diverse data like text, images, and audio.</li>
-                <li><b>Commonsense Reasoning:</b> Teaching machines human-like reasoning skills.</li>
-                <li><b>Legal Text Processing:</b> Simplifying and analyzing complex legal documents.</li>
-                <li><b>Sign Language Processing:</b> Creating tools for sign language understanding and translation.</li>
-                <li><b>Machine Unlearning:</b> Allowing AI to selectively "forget" data while maintaining performance.</li>
-                <li><b>Ethics in NLP:</b> Building fair, unbiased, and transparent AI systems.</li>
-            </ul>
-            <p>
-                Our mission is to make AI technology more accessible to everyone and tackle real-world problems in ways that truly benefit society.
-            </p>
+    <main>
+      <section class="page-header">
+        <div class="el-container">
+          <div class="page-header__kicker">
+            <span class="page-header__accent-dot">About</span>
+            <span aria-hidden="true">·</span>
+            <span>Department of Computer Science and Engineering, IIT Kanpur</span>
+          </div>
+          <h1 class="page-header__title">About Exploration Lab</h1>
         </div>
-    </div>
+      </section>
+
+      <!-- 1. About Exploration Lab & 2. Our Mission -->
+      <section class="el-section">
+        <div class="el-container about-intro-grid">
+          <div class="about-prose">
+            <h2>1. About Exploration Lab</h2>
+            <p>
+              Exploration Lab at the Indian Institute of Technology Kanpur conducts research in Natural Language Understanding and Multimodal Machine Learning under the motto <em>Exploring Truth via Data</em>.
+            </p>
+            <p>
+              Led by Dr. Ashutosh Modi, our group develops methods, datasets, and benchmarks that help machines interpret human language and multimodal signals reliably across complex domains.
+            </p>
+
+            <div class="mission-panel">
+              <div class="mission-panel__label">2. Our Mission</div>
+              <h2>Societally Grounded Intelligence</h2>
+              <p>
+                Our mission is to make AI technology more accessible to everyone and tackle real-world problems in ways that truly benefit society—spanning judicial accessibility, assistive sign language tools, privacy protection, and culturally aware language systems.
+              </p>
+            </div>
+          </div>
+
+          <div class="carousel-card" id="about-carousel" aria-label="Laboratory photo showcase" data-cms-list>
+            <div class="carousel-viewport" id="about-carousel-viewport">
+              {slides.map((slide, index) => (
+                <div class:list={['carousel-slide', { 'is-active': index === 0 }]} data-slide={index} data-caption={slide.caption}>
+                  <img src={slide.src} alt={slide.caption} />
+                </div>
+              ))}
+            </div>
+
+            <div class="carousel-controls">
+              <p class="carousel-caption" id="about-slide-caption">{slides[0].caption}</p>
+              <div class="carousel-btns">
+                <button type="button" class="carousel-btn" id="about-prev" aria-label="Previous photo">←</button>
+                <button type="button" class="carousel-btn" id="about-next" aria-label="Next photo">→</button>
+              </div>
+            </div>
+
+            <div class="carousel-dots" id="about-carousel-dots" role="tablist" aria-label="Choose photo">
+              {slides.map((slide, index) => (
+                <button
+                  type="button"
+                  class:list={['carousel-dot', { 'is-active': index === 0 }]}
+                  data-dot={index}
+                  data-caption={slide.caption}
+                  aria-label={`Show photo ${index + 1}`}
+                ></button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Research Philosophy -->
+      <section class="el-section el-section--subtle">
+        <div class="el-container">
+          <div class="section-head">
+            <div>
+              <div class="section-head__eyebrow">03 · Methodology</div>
+              <h2 class="section-head__title">Research Philosophy</h2>
+            </div>
+          </div>
+
+          <div class="philosophy-grid">
+            {philosophyItems.map((item) => (
+              <article class="philosophy-card">
+                <div class="philosophy-card__num">{item.num}</div>
+                <h3>{item.title}</h3>
+                <p>{item.detail}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Research Framework -->
+      <section class="el-section">
+        <div class="el-container">
+          <div class="section-head">
+            <div>
+              <div class="section-head__eyebrow">04 · Overview</div>
+              <h2 class="section-head__title">Research Framework</h2>
+            </div>
+            <a href="/research-areas" class="link-more">Explore all research areas →</a>
+          </div>
+
+          <figure class="framework-figure" id="about-framework-figure" data-cms-list>
+            <img
+              id="about-framework-img"
+              src={placeholderFramework.image}
+              alt={placeholderFramework.alt}
+            />
+            <figcaption class="framework-caption">
+              <span id="about-framework-caption">{placeholderFramework.caption}</span>
+              <a href="/research-areas" style="font-weight: 600;">View detailed research pages →</a>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- 5. Collaborations and Impact -->
+      <section class="el-section el-section--subtle">
+        <div class="el-container">
+          <div class="section-head">
+            <div>
+              <div class="section-head__eyebrow">05 · Ecosystem</div>
+              <h2 class="section-head__title">Collaborations and Impact</h2>
+            </div>
+            <a href="/publications" class="link-more">View publications &amp; datasets →</a>
+          </div>
+
+          <div class="collab-list">
+            {collaborationItems.map((item) => (
+              <div class="collab-row">
+                <div class="collab-row__label">{item.label}</div>
+                <div>
+                  <h3 class="collab-row__title">{item.title}</h3>
+                  <p class="collab-row__detail">{item.detail}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </main>
+
     <Footer />
-</body>
+
+    <script>
+      import { fetchCollectionOrdered, fetchSiteAsset } from '../lib/firebase-public';
+      import { escHtml, isFilled } from '../lib/cms-sync';
+
+      const carouselEl = document.getElementById('about-carousel');
+      const viewportEl = document.getElementById('about-carousel-viewport');
+      const dotsEl = document.getElementById('about-carousel-dots');
+      const captionEl = document.getElementById('about-slide-caption');
+      const prevBtn = document.getElementById('about-prev') as HTMLButtonElement | null;
+      const nextBtn = document.getElementById('about-next') as HTMLButtonElement | null;
+
+      let slideIndex = 0;
+      let autoplayTimer: number | null = null;
+      let isPaused = false;
+
+      function getSlides(): HTMLElement[] {
+        return viewportEl ? Array.from(viewportEl.querySelectorAll<HTMLElement>('.carousel-slide')) : [];
+      }
+
+      function getDots(): HTMLElement[] {
+        return dotsEl ? Array.from(dotsEl.querySelectorAll<HTMLElement>('.carousel-dot')) : [];
+      }
+
+      function renderSlide(nextIndex: number) {
+        const slides = getSlides();
+        const dots = getDots();
+        if (!slides.length) return;
+        slideIndex = ((nextIndex % slides.length) + slides.length) % slides.length;
+
+        slides.forEach((s, i) => s.classList.toggle('is-active', i === slideIndex));
+        dots.forEach((d, i) => d.classList.toggle('is-active', i === slideIndex));
+
+        const activeSlide = slides[slideIndex];
+        if (captionEl && activeSlide) {
+          captionEl.textContent = activeSlide.getAttribute('data-caption') || '';
+        }
+
+        const multi = slides.length > 1;
+        if (prevBtn) prevBtn.style.display = multi ? 'inline-flex' : 'none';
+        if (nextBtn) nextBtn.style.display = multi ? 'inline-flex' : 'none';
+        if (dotsEl) dotsEl.style.display = multi ? 'flex' : 'none';
+      }
+
+      function resetAutoplay() {
+        if (autoplayTimer !== null) {
+          window.clearInterval(autoplayTimer);
+          autoplayTimer = null;
+        }
+        const slides = getSlides();
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (slides.length > 1 && !reduced) {
+          autoplayTimer = window.setInterval(() => {
+            if (!isPaused) renderSlide(slideIndex + 1);
+          }, 4800);
+        }
+      }
+
+      prevBtn?.addEventListener('click', () => {
+        renderSlide(slideIndex - 1);
+        resetAutoplay();
+      });
+
+      nextBtn?.addEventListener('click', () => {
+        renderSlide(slideIndex + 1);
+        resetAutoplay();
+      });
+
+      dotsEl?.addEventListener('click', (e) => {
+        const dot = (e.target as HTMLElement).closest<HTMLElement>('.carousel-dot');
+        if (!dot) return;
+        const idx = Number(dot.getAttribute('data-dot'));
+        if (!Number.isNaN(idx)) {
+          renderSlide(idx);
+          resetAutoplay();
+        }
+      });
+
+      carouselEl?.addEventListener('mouseenter', () => { isPaused = true; });
+      carouselEl?.addEventListener('mouseleave', () => { isPaused = false; });
+      carouselEl?.addEventListener('focusin', () => { isPaused = true; });
+      carouselEl?.addEventListener('focusout', () => { isPaused = false; });
+
+      renderSlide(0);
+      resetAutoplay();
+
+      async function syncAboutFromCms() {
+        try {
+          const [cmsSlides, frameworkAsset] = await Promise.all([
+            fetchCollectionOrdered<any>('aboutSlides').catch(() => []),
+            fetchSiteAsset<any>('research-framework').catch(() => null),
+          ]);
+
+          if (cmsSlides.length > 0 && viewportEl && dotsEl) {
+            const validSlides = cmsSlides.filter((s) => isFilled(s.path));
+            if (validSlides.length > 0) {
+              viewportEl.innerHTML = validSlides
+                .map(
+                  (slide, idx) => `
+                  <div class="carousel-slide ${idx === 0 ? 'is-active' : ''}" data-slide="${idx}" data-caption="${escHtml(slide.caption || '')}">
+                    <img
+                      src="${escHtml(slide.path)}"
+                      alt="${escHtml(slide.alt || slide.caption || 'Exploration Lab photography')}"
+                      loading="${idx === 0 ? 'eager' : 'lazy'}"
+                    />
+                  </div>`
+                )
+                .join('');
+
+              dotsEl.innerHTML = validSlides
+                .map(
+                  (slide, idx) => `
+                  <button
+                    type="button"
+                    class="carousel-dot ${idx === 0 ? 'is-active' : ''}"
+                    data-dot="${idx}"
+                    data-caption="${escHtml(slide.caption || '')}"
+                    aria-label="Show photo ${idx + 1}"
+                  ></button>`
+                )
+                .join('');
+
+              renderSlide(0);
+              resetAutoplay();
+            }
+          }
+
+          if (frameworkAsset && isFilled(frameworkAsset.image)) {
+            const frameworkFigure = document.getElementById('about-framework-figure');
+            const frameworkImg = document.getElementById('about-framework-img') as HTMLImageElement | null;
+            const frameworkCaption = document.getElementById('about-framework-caption');
+            if (frameworkFigure) frameworkFigure.style.display = '';
+            if (frameworkImg) {
+              frameworkImg.src = frameworkAsset.image;
+              if (isFilled(frameworkAsset.alt)) {
+                frameworkImg.alt = frameworkAsset.alt;
+              }
+            }
+            if (frameworkCaption && isFilled(frameworkAsset.caption)) {
+              frameworkCaption.textContent = frameworkAsset.caption;
+            }
+          }
+        } catch {
+          // Retain static render on failure
+        }
+      }
+
+      syncAboutFromCms();
+    </script>
+  </body>
 </html>

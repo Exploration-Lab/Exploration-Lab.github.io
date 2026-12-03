@@ -1,75 +1,266 @@
 ---
-// imports
-import '../scss/global.scss';
-import '../scss/research-areas.scss';
-
-// Component Imports
 import MainHead from '../components/MainHead.astro';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
-// Constants
-const { title = 'Research Areas' } = Astro.props;
 
-const researchAreas = (await Astro.glob('./research-areas/**/index.md')).sort((a, b) => a.frontmatter.priority-b.frontmatter.priority);
+import { placeholderAreas, placeholderFramework, placeholderPublications } from '../data/placeholders';
+import { resolveAreaHref, sameAreaSlug } from '../lib/cms-sync';
+
+// Two placeholder cards; the real research areas are loaded from the CMS (see the script below).
+const researchAreas = placeholderAreas;
 ---
+
 <html lang="en">
-<head>
-    <MainHead />
-</head>
-<body>
+  <head>
+    <MainHead
+      title="Research Areas — Exploration Lab, IIT Kanpur"
+      description="Active research areas at Exploration Lab, CSE, IIT Kanpur, with their publications, datasets and patents."
+    />
+    <style is:global>
+      .overview-figure {
+        margin: 0 0 3rem;
+        background-color: var(--bg-subtle);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+        padding: 1.25rem;
+      }
+
+      .overview-figure img {
+        width: 100%;
+        max-height: 560px;
+        object-fit: contain;
+        margin: 0 auto;
+        border-radius: var(--radius-sm);
+      }
+
+      .overview-figure figcaption {
+        margin-top: 0.75rem;
+        font-size: 0.875rem;
+        color: var(--ink-muted);
+        text-align: center;
+      }
+
+      .research-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+
+      @media (min-width: 768px) {
+        .research-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      .research-card {
+        display: flex;
+        flex-direction: column;
+        background-color: var(--bg-elevated);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+      }
+
+      .research-card:hover {
+        border-color: var(--accent-primary);
+        box-shadow: var(--shadow-subtle);
+      }
+
+      .research-card__media {
+        aspect-ratio: 16 / 9;
+        background-color: var(--bg-surface);
+        border-bottom: 1px solid var(--border-hairline);
+        overflow: hidden;
+      }
+
+      .research-card__media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 240ms var(--ease-out);
+      }
+
+      .research-card:hover .research-card__media img {
+        transform: scale(1.02);
+      }
+
+      .research-card__body {
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+      }
+
+      .research-card__meta {
+        font-family: var(--font-mono);
+        font-size: 0.8125rem;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+        margin-bottom: 0.5rem;
+      }
+
+      .research-card__title {
+        font-size: 1.3125rem;
+        margin-bottom: 0.65rem;
+        color: var(--ink-primary);
+      }
+
+      .research-card__desc {
+        font-size: 0.9375rem;
+        line-height: 1.65;
+        color: var(--ink-secondary);
+        margin-bottom: 1.25rem;
+        flex: 1 1 auto;
+      }
+
+      .research-card__footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border-hairline);
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--accent-primary);
+      }
+    </style>
+  </head>
+  <body>
     <Navbar active="research" />
-    <div class="custom-container">
-        <h1>Research Areas</h1>
 
-        <div class="image-container">
-            <img src="/img/research/overview.webp" alt="Research Areas Overview" class="img-fluid mb-4" />
+    <main>
+      <section class="page-header">
+        <div class="el-container">
+          <div class="page-header__kicker">
+            <span class="page-header__accent-dot">Research</span>
+            <span aria-hidden="true">·</span>
+            <span id="research-area-count-kicker">Active Areas</span>
+          </div>
+          <h1 class="page-header__title">Research Areas</h1>
+          <p class="page-header__lead">
+            Our work spans foundational and socially grounded challenges in Natural Language Understanding, Multimodal Machine Learning, Privacy, Reasoning, and AI for Science.
+          </p>
         </div>
+      </section>
 
-        {researchAreas.map(area => (
-            <div class="row mb-3">
-                <a href={area.url} style="text-decoration: none;">
-                    <div class="card border-light" style="max-width: 100%;">
-                        <div class="row">
-                            {(area.frontmatter.priority % 2 !== 0) ? (
-                                <>
-                                    <div class="col-md-5 col-4">
-                                        <img 
-                                            src={area.frontmatter.image} 
-                                            class="img-fluid rounded-start p-2" 
-                                            style="aspect-ratio: 1 / 1;" 
-                                            alt={`Image for ${area.frontmatter.title}`} />
-                                    </div>
-                                    <div class="col-md-7 col-8 d-flex align-items-center">
-                                        <div class="card-body">	
-                                            <h5 class="card-title">{area.frontmatter.title}</h5>
-                                            <p class="card-text">{area.frontmatter.description}</p>
-                                        </div>
-                                    </div>
-                                </>
-                            ) : (
-                                <>
-                                    <div class="col-md-7 col-8 d-flex align-items-center">
-                                        <div class="card-body">
-                                            <h5 class="card-title">{area.frontmatter.title}</h5>
-                                            <p class="card-text">{area.frontmatter.description}</p>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-5 col-4">
-                                        <img 
-                                            src={area.frontmatter.image} 
-                                            class="img-fluid rounded-start p-2" 
-                                            style="aspect-ratio: 1 / 1;" 
-                                            alt={`Image for ${area.frontmatter.title}`} />
-                                    </div>
-                                </>
-                            )}
-                        </div>
+      <section class="el-section">
+        <div class="el-container">
+          <figure class="overview-figure" id="research-framework-figure" data-cms-list>
+            <img
+              id="research-framework-img"
+              src={placeholderFramework.image}
+              alt={placeholderFramework.alt}
+              onerror="this.closest('figure').style.display='none'"
+            />
+            <figcaption id="research-framework-caption">{placeholderFramework.caption}</figcaption>
+          </figure>
+
+          <div class="research-grid" id="research-areas-grid" data-cms-list>
+            {researchAreas.map((area, idx) => {
+              const pubs = placeholderPublications.filter((p) => sameAreaSlug(p.areaSlug, area.slug)).length;
+              return (
+                <a href={resolveAreaHref(area.slug)} class="research-card">
+                  {area.image && (
+                    <div class="research-card__media">
+                      <img
+                        src={area.image}
+                        alt={area.title}
+                        loading="lazy"
+                        onerror="this.parentElement.style.display='none'"
+                      />
                     </div>
+                  )}
+                  <div class="research-card__body">
+                    <div class="research-card__meta">
+                      {String(idx + 1).padStart(2, '0')}{pubs > 0 ? ` · ${pubs} Publications` : ''}
+                    </div>
+                    <h2 class="research-card__title">{area.title}</h2>
+                    <p class="research-card__desc">{area.description}</p>
+                    <div class="research-card__footer">
+                      <span>Explore research area</span>
+                      <span aria-hidden="true">→</span>
+                    </div>
+                  </div>
                 </a>
-            </div>
-        ))}
-    </div>
-    <Footer />
-</body>
-</html>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    </main>
 
+    <Footer />
+
+    <script>
+      import { fetchCollectionOrdered, fetchSiteAsset } from '../lib/firebase-public';
+      import { escHtml, isFilled, resolveAreaHref, sameAreaSlug } from '../lib/cms-sync';
+
+      async function syncResearchAreasFromCms() {
+        try {
+          const [areas, pubs, frameworkAsset] = await Promise.all([
+            fetchCollectionOrdered<any>('researchAreas').catch(() => []),
+            fetchCollectionOrdered<any>('publications').catch(() => []),
+            fetchSiteAsset<any>('research-framework').catch(() => null),
+          ]);
+
+          if (frameworkAsset && isFilled(frameworkAsset.image)) {
+            const figEl = document.getElementById('research-framework-figure');
+            const imgEl = document.getElementById('research-framework-img') as HTMLImageElement | null;
+            const capEl = document.getElementById('research-framework-caption');
+            if (figEl) figEl.style.display = '';
+            if (imgEl) {
+              imgEl.src = frameworkAsset.image;
+              if (isFilled(frameworkAsset.alt)) {
+                imgEl.alt = frameworkAsset.alt;
+              }
+            }
+            if (capEl && isFilled(frameworkAsset.caption)) {
+              capEl.textContent = frameworkAsset.caption;
+            }
+          }
+
+          if (!areas.length) return;
+
+          const countEl = document.getElementById('research-area-count-kicker');
+          if (countEl) countEl.textContent = `${areas.length} Active Areas`;
+
+          const gridEl = document.getElementById('research-areas-grid');
+          if (!gridEl) return;
+
+          gridEl.innerHTML = areas
+            .map((area, idx) => {
+              const num = String(idx + 1).padStart(2, '0');
+              const pubCount = pubs.filter(
+                (p) => sameAreaSlug(p.areaSlug, area.slug) || p.areaTitle === area.title
+              ).length;
+              const href = resolveAreaHref(area.slug || area.id);
+              const mediaHtml = isFilled(area.image)
+                ? `<div class="research-card__media"><img src="${escHtml(area.image)}" alt="${escHtml(area.title)}" loading="lazy" onerror="this.parentElement.style.display='none'" /></div>`
+                : '';
+              return `
+                <a href="${escHtml(href)}" class="research-card">
+                  ${mediaHtml}
+                  <div class="research-card__body">
+                    <div class="research-card__meta">
+                      ${num}${pubCount > 0 ? ` · ${pubCount} Publications` : ''}
+                    </div>
+                    <h2 class="research-card__title">${escHtml(area.title)}</h2>
+                    <p class="research-card__desc">${escHtml(area.description || '')}</p>
+                    <div class="research-card__footer">
+                      <span>Explore research area</span>
+                      <span aria-hidden="true">→</span>
+                    </div>
+                  </div>
+                </a>`;
+            })
+            .join('');
+        } catch {
+          // Keep static fallback
+        }
+      }
+
+      syncResearchAreasFromCms();
+    </script>
+  </body>
+</html>

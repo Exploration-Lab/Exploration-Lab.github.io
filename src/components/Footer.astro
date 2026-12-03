@@ -1,55 +1,127 @@
 ---
+import PageHeaderParticles from './PageHeaderParticles.astro';
 
+interface Props {
+  disableHeaderParticles?: boolean;
+}
 
-// Footer Component
+const { disableHeaderParticles = false } = Astro.props;
+
 const socialLinks = {
-    email: "mailto:ashutoshm@cse.iitk.ac.in",
-    twitter: "https://twitter.com/your-profile",
-    linkedin: "https://linkedin.com/in/your-profile",
-    github: "https://github.com/Exploration-Lab",
+  email: 'mailto:ashutoshm@cse.iitk.ac.in',
+  github: 'https://github.com/Exploration-Lab',
+  linkedin: 'https://www.linkedin.com/company/anveshan-prayogshala/',
+  maps: 'https://maps.app.goo.gl/eVJkZQ5k9xuumpTB6',
 };
----
-<footer class="footer">
-    <div class="container">
-        <div class="social-links">
-            <a href={socialLinks.email} target="_blank" rel="noopener noreferrer" title="Email">
-                <img src="/img/icon/envelope.png" alt="Email" class="icon" />
-                <!-- <Fragment set:html={envelope.html} /> -->
 
-            </a>
-            <a href={socialLinks.twitter} target="_blank" rel="noopener noreferrer" title="Twitter">
-                <img src="/img/icon/x_twitter.png" alt="Twitter" class="icon" />
-            </a>
-            <a href={socialLinks.linkedin} target="_blank" rel="noopener noreferrer" title="LinkedIn">
-                <img src="/img/icon/Linkedin.png" alt="LinkedIn" class="icon" />
-            </a>
-            <a href={socialLinks.github} target="_blank" rel="noopener noreferrer" title="GitHub">
-                <img src="/img/icon/github.png" alt="GitHub" class="icon" />
-            </a>
-        </div>
-        <p class="footer-text">&copy; {new Date().getFullYear()} Exploration Lab. All rights reserved.</p>
+// The research areas are read from the CMS (script at the bottom); this link shows until they arrive.
+const researchLinks = [{ label: 'All Research Areas', href: '/research-areas' }];
+---
+
+<footer class="site-footer">
+  <div class="el-container">
+    <div class="site-footer__grid">
+      <div>
+        <a href="/" class="site-footer__brand">
+          <span class="site-header__logo-frame">
+            <img src="/img/logo4.png" alt="Exploration Lab logo" />
+          </span>
+          <span>Exploration Lab</span>
+        </a>
+        <p class="site-footer__tagline">Exploring Truth via Data</p>
+        <p class="site-footer__affil">
+          RM-503, RM-515, Department of Computer Science and Engineering<br />
+          Indian Institute of Technology Kanpur, 208016, UP, India
+        </p>
+      </div>
+
+      <div>
+        <h3 class="site-footer__heading">Laboratory</h3>
+        <ul class="site-footer__links">
+          <li><a href="/about">About</a></li>
+          <li><a href="/research-areas">Research Areas</a></li>
+          <li><a href="/publications">Publications</a></li>
+          <li><a href="/explorers">Explorers</a></li>
+          <li><a href="/news">News</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 class="site-footer__heading">Academics</h3>
+        <ul class="site-footer__links">
+          <li><a href="/courses">Courses</a></li>
+          <li><a href="/openings">Openings</a></li>
+          <li><a href="/gallery">Gallery</a></li>
+          <li><a href="/contact">Contact</a></li>
+          <li><a href="/cms">CMS Admin</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 class="site-footer__heading">Research Themes</h3>
+        <ul class="site-footer__links" id="footer-research-links">
+          {researchLinks.map((item) => (
+            <li><a href={item.href}>{item.label}</a></li>
+          ))}
+        </ul>
+      </div>
     </div>
+
+    <div class="site-footer__bottom">
+      <span>&copy; {new Date().getFullYear()} Exploration Lab, CSE, IIT Kanpur.</span>
+      <div class="site-footer__social">
+        <a href={socialLinks.email}>Email</a>
+        <a href={socialLinks.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href={socialLinks.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <span class="site-footer__social-placeholder" title="X (formerly Twitter) handle link placeholder — coming soon">X (Coming soon)</span>
+        <a href={socialLinks.maps} target="_blank" rel="noopener noreferrer">Campus Map</a>
+      </div>
+    </div>
+  </div>
 </footer>
 
-<style>
-    .footer {
-        background-color: #f0f0f0;
-        padding: 2rem 0;
-        text-align: center;
+{!disableHeaderParticles && <PageHeaderParticles />}
+
+<script>
+  import { fetchCollectionOrdered } from '../lib/firebase-public';
+  import { escHtml, resolveAreaHref } from '../lib/cms-sync';
+
+  // Fills the "Research Themes" column with the lab's research areas from the CMS.
+  // The last answer is kept for the browser session, so later pages show the list straight away.
+  const CACHE_KEY = 'el-footer-research-areas';
+  const listEl = document.getElementById('footer-research-links');
+
+  function renderAreas(areas: Array<{ title: string; slug: string }>) {
+    if (!listEl || !areas.length) return;
+    listEl.innerHTML = areas
+      .map((a) => `<li><a href="${escHtml(resolveAreaHref(a.slug))}">${escHtml(a.title)}</a></li>`)
+      .join('');
+  }
+
+  async function loadFooterAreas() {
+    if (window.location.pathname.startsWith('/cms')) return;
+    try {
+      const cached = sessionStorage.getItem(CACHE_KEY);
+      if (cached) renderAreas(JSON.parse(cached));
+    } catch {
+      // no stored copy
     }
-    .social-links {
-        margin-bottom: 1rem;
+    try {
+      const areas = await fetchCollectionOrdered<any>('researchAreas', { silent: true });
+      const slim = areas
+        .filter((a) => a.title)
+        .map((a) => ({ title: String(a.title), slug: String(a.slug || a.id) }));
+      if (!slim.length) return;
+      renderAreas(slim);
+      try {
+        sessionStorage.setItem(CACHE_KEY, JSON.stringify(slim));
+      } catch {
+        // storage unavailable
+      }
+    } catch {
+      // keep the link that is already there
     }
-    .social-links a {
-        margin: 0 1rem;
-        display: inline-block;
-    }
-    .icon {
-        width: 24px;
-        height: 24px;
-    }
-    .footer-text {
-        font-size: 0.9rem;
-        color: #474747;
-    }
-</style>
+  }
+
+  loadFooterAreas();
+</script>

@@ -19,3 +19,12 @@ pnpm-debug.log*
 
 # macOS-specific files
 .DS_Store
+
+# Photos and graphics live on Cloudinary, not in git. Only icons and logos stay in the
+# repository, so these folders are ignored in case local photo copies are placed here.
+/public/img/EL-Gallary/
+/public/img/News/
+/public/img/Posters/
+/public/img/profile-picture/
+/public/img/research/
+/public/img/team/

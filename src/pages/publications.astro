@@ -1,0 +1,586 @@
+---
+import MainHead from '../components/MainHead.astro';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+import { placeholderPublications } from '../data/placeholders';
+import { formatClientBibtex, isFilled, resolveAreaHref } from '../lib/cms-sync';
+
+// Two placeholder entries; the real publications are loaded from the CMS (see the script below).
+const publications = placeholderPublications.map((p) => ({
+  title: p.title,
+  authors: p.authors,
+  conference: p.conference,
+  year: p.year,
+  areaTitle: p.areaTitle,
+  areaUrl: resolveAreaHref(p.areaSlug),
+  link: p.paperUrl,
+  github: '',
+  slides: '',
+  poster: '',
+  bibtex: formatClientBibtex(p),
+}));
+
+const years = Array.from(new Set(publications.map((p) => p.year).filter(Boolean))).sort(
+  (a, b) => b - a
+);
+
+const areas = Array.from(new Set(publications.map((p) => p.areaTitle)));
+---
+
+<html lang="en">
+  <head>
+    <MainHead
+      title="Publications — Exploration Lab, IIT Kanpur"
+      description="Peer-reviewed publications from Exploration Lab, Department of Computer Science and Engineering, IIT Kanpur across ACL, EMNLP, NAACL, NeurIPS, IJCAI, and SemEval."
+    />
+    <style is:global>
+      .pub-controls {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.25rem;
+        padding: 1.25rem;
+        background-color: var(--bg-subtle);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+        margin-bottom: 2rem;
+      }
+
+      @media (min-width: 820px) {
+        .pub-controls {
+          grid-template-columns: 1.4fr 1fr auto;
+          align-items: end;
+        }
+      }
+
+      .pub-field label {
+        display: block;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--ink-muted);
+        margin-bottom: 0.4rem;
+      }
+
+      .pub-input,
+      .pub-select {
+        width: 100%;
+        min-height: 42px;
+        padding: 0.5rem 0.75rem;
+        font-family: var(--font-sans);
+        font-size: 0.9375rem;
+        color: var(--ink-primary);
+        background-color: var(--bg-elevated);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+      }
+
+      .pub-input:focus,
+      .pub-select:focus {
+        outline: 2px solid var(--accent-primary);
+        outline-offset: 1px;
+        border-color: var(--accent-primary);
+      }
+
+      .pub-count-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+      }
+
+      .pub-year-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      .pub-list {
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .pub-entry {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.75rem 2rem;
+        padding-block: 1.5rem;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      @media (min-width: 768px) {
+        .pub-entry {
+          grid-template-columns: 76px minmax(0, 1fr);
+        }
+      }
+
+      .pub-entry.is-hidden {
+        display: none;
+      }
+
+      .pub-entry__year {
+        font-family: var(--font-mono);
+        font-size: 0.9375rem;
+        font-weight: 500;
+        color: var(--accent-red);
+        font-variant-numeric: tabular-nums;
+        padding-top: 0.2rem;
+      }
+
+      .pub-entry__title {
+        font-family: var(--font-display);
+        font-size: 1.1875rem;
+        font-weight: 600;
+        color: var(--ink-primary);
+        margin-bottom: 0.4rem;
+        line-height: 1.35;
+      }
+
+      .pub-entry__authors {
+        font-size: 0.9375rem;
+        color: var(--ink-secondary);
+        margin-bottom: 0.35rem;
+      }
+
+      .pub-entry__meta {
+        font-size: 0.875rem;
+        color: var(--ink-muted);
+        margin-bottom: 0.85rem;
+      }
+
+      .pub-entry__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 0.75rem;
+      }
+
+      .pub-resource-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.3rem 0.7rem;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-strong);
+        background-color: var(--bg-elevated);
+        font-family: var(--font-mono);
+        font-size: 0.78125rem;
+        font-weight: 500;
+        color: var(--accent-primary);
+        cursor: pointer;
+        white-space: nowrap;
+        transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
+      }
+
+      .pub-resource-btn:hover {
+        border-color: var(--accent-primary);
+        background-color: var(--accent-primary-soft);
+      }
+
+      .bibtex-drawer {
+        display: none;
+        margin-top: 0.85rem;
+        padding: 0.875rem 1rem;
+        background-color: var(--bg-subtle);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+      }
+
+      .bibtex-drawer.is-open {
+        display: block;
+      }
+
+      .bibtex-drawer pre {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: 0.8125rem;
+        line-height: 1.5;
+        color: var(--ink-primary);
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .pub-empty {
+        display: none;
+        padding: 3rem 1.5rem;
+        text-align: center;
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-lg);
+        margin-top: 1rem;
+      }
+
+      .pub-empty.is-visible {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <Navbar active="publications" />
+
+    <main>
+      <section class="page-header">
+        <div class="el-container">
+          <div class="page-header__kicker">
+            <span class="page-header__accent-dot">Publications</span>
+            <span aria-hidden="true">·</span>
+            <span class="tabular-nums" id="pub-total-kicker" data-cms-list>{publications.length} Indexed Works</span>
+          </div>
+          <h1 class="page-header__title">Publications</h1>
+          <p class="page-header__lead">
+            Research papers published by Exploration Lab members across computational linguistics, machine learning, and responsible AI venues.
+          </p>
+        </div>
+      </section>
+
+      <section class="el-section">
+        <div class="el-container">
+          <div class="pub-controls">
+            <div class="pub-field">
+              <label for="pub-search">Search title, author, or venue</label>
+              <input
+                type="search"
+                id="pub-search"
+                class="pub-input"
+                placeholder="e.g., a topic, an author, or a venue"
+              />
+            </div>
+
+            <div class="pub-field">
+              <label for="pub-area">Research Area</label>
+              <select id="pub-area" class="pub-select" data-cms-list>
+                <option value="all">All Research Areas ({publications.length})</option>
+                {areas.map((area) => (
+                  <option value={area}>{area}</option>
+                ))}
+              </select>
+            </div>
+
+            <div class="pub-field">
+              <button type="button" id="pub-reset" class="btn-academic btn-academic--secondary">
+                Reset Filters
+              </button>
+            </div>
+          </div>
+
+          <div class="pub-count-bar" data-cms-list>
+            <div class="pub-year-pills" id="pub-year-pills" role="group" aria-label="Filter by year">
+              <button type="button" class="filter-btn is-active" data-year-filter="all">
+                All Years
+              </button>
+              {years.map((yr) => (
+                <button type="button" class="filter-btn tabular-nums" data-year-filter={String(yr)}>
+                  {yr}
+                </button>
+              ))}
+            </div>
+            <div class="font-mono-meta" id="pub-result-count">
+              Showing {publications.length} of {publications.length} publications
+            </div>
+          </div>
+
+          <div class="pub-list" id="pub-list" data-cms-list>
+            {publications.map((pub, idx) => {
+              const hasBibtex = Boolean(pub.bibtex && pub.bibtex.trim() !== '');
+              return (
+                <article
+                  class="pub-entry"
+                  data-title={pub.title.toLowerCase()}
+                  data-authors={pub.authors.toLowerCase()}
+                  data-venue={pub.conference.toLowerCase()}
+                  data-area={pub.areaTitle}
+                  data-year={String(pub.year)}
+                >
+                  <div class="pub-entry__year">{pub.year || '—'}</div>
+                  <div>
+                    <h2 class="pub-entry__title">{pub.title}</h2>
+                    <div class="pub-entry__authors">{pub.authors}</div>
+                    <div class="pub-entry__meta">
+                      <span>{pub.conference}</span>
+                      <span aria-hidden="true"> · </span>
+                      <a href={pub.areaUrl}>{pub.areaTitle}</a>
+                    </div>
+                    <div class="pub-entry__actions">
+                      {isFilled(pub.link) && (
+                        <a
+                          href={pub.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="pub-resource-btn"
+                        >
+                          Paper ↗
+                        </a>
+                      )}
+                      {isFilled(pub.github) && (
+                        <a
+                          href={pub.github}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="pub-resource-btn"
+                        >
+                          GitHub ↗
+                        </a>
+                      )}
+                      {isFilled(pub.slides) && (
+                        <a
+                          href={pub.slides}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="pub-resource-btn"
+                        >
+                          Slides ↗
+                        </a>
+                      )}
+                      {isFilled(pub.poster) && (
+                        <a
+                          href={pub.poster}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="pub-resource-btn"
+                        >
+                          Poster ↗
+                        </a>
+                      )}
+                      {hasBibtex && (
+                        <button
+                          type="button"
+                          class="pub-resource-btn bibtex-copy-btn"
+                          data-bibtex={pub.bibtex}
+                        >
+                          Copy BibTeX
+                        </button>
+                      )}
+                      {hasBibtex && (
+                        <button
+                          type="button"
+                          class="pub-resource-btn"
+                          data-bibtex-toggle={`bib-${idx}`}
+                          aria-expanded="false"
+                        >
+                          View BibTeX
+                        </button>
+                      )}
+                    </div>
+
+                    {hasBibtex && (
+                      <div class="bibtex-drawer" id={`bib-${idx}`}>
+                        <pre>{pub.bibtex}</pre>
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          <div class="pub-empty" id="pub-empty">
+            <h3 style="margin-bottom: 0.4rem;">No matching publications</h3>
+            <p style="margin-bottom: 1rem;">Try clearing your search term or selecting All Years.</p>
+            <button type="button" id="pub-empty-reset" class="btn-academic btn-academic--secondary">
+              Show all publications
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <Footer />
+
+    <script>
+      import { fetchCollectionOrdered } from '../lib/firebase-public';
+      import {
+        escHtml,
+        isFilled,
+        resolveAreaHref,
+        formatClientBibtex,
+        copyTextWithFallback,
+      } from '../lib/cms-sync';
+
+      const searchInput = document.getElementById('pub-search') as HTMLInputElement | null;
+      const areaSelect = document.getElementById('pub-area') as HTMLSelectElement | null;
+      const resetBtn = document.getElementById('pub-reset');
+      const emptyResetBtn = document.getElementById('pub-empty-reset');
+      const yearPillsWrap = document.getElementById('pub-year-pills');
+      const pubList = document.getElementById('pub-list');
+      const countEl = document.getElementById('pub-result-count');
+      const emptyEl = document.getElementById('pub-empty');
+      const kickerEl = document.getElementById('pub-total-kicker');
+      let activeYear = 'all';
+
+      function applyFilters() {
+        const q = (searchInput?.value || '').trim().toLowerCase();
+        const area = areaSelect?.value || 'all';
+        const entries = Array.from(document.querySelectorAll<HTMLElement>('.pub-entry'));
+        let visible = 0;
+
+        entries.forEach((el) => {
+          const title = el.getAttribute('data-title') || '';
+          const authors = el.getAttribute('data-authors') || '';
+          const venue = el.getAttribute('data-venue') || '';
+          const elArea = el.getAttribute('data-area') || '';
+          const elYear = el.getAttribute('data-year') || '';
+
+          const matchQuery = !q || title.includes(q) || authors.includes(q) || venue.includes(q);
+          const matchArea = area === 'all' || elArea === area;
+          const matchYear = activeYear === 'all' || elYear === activeYear;
+
+          const show = matchQuery && matchArea && matchYear;
+          el.classList.toggle('is-hidden', !show);
+          if (show) visible++;
+        });
+
+        if (countEl) {
+          countEl.textContent = `Showing ${visible} of ${entries.length} publications`;
+        }
+        if (emptyEl) {
+          emptyEl.classList.toggle('is-visible', visible === 0);
+        }
+      }
+
+      function resetAll() {
+        if (searchInput) searchInput.value = '';
+        if (areaSelect) areaSelect.value = 'all';
+        activeYear = 'all';
+        document.querySelectorAll('[data-year-filter]').forEach((b) => {
+          b.classList.toggle('is-active', b.getAttribute('data-year-filter') === 'all');
+        });
+        applyFilters();
+      }
+
+      if (searchInput) searchInput.addEventListener('input', applyFilters);
+      if (areaSelect) areaSelect.addEventListener('change', applyFilters);
+      if (resetBtn) resetBtn.addEventListener('click', resetAll);
+      if (emptyResetBtn) emptyResetBtn.addEventListener('click', resetAll);
+
+      if (yearPillsWrap) {
+        yearPillsWrap.addEventListener('click', (e) => {
+          const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-year-filter]');
+          if (!btn) return;
+          activeYear = btn.getAttribute('data-year-filter') || 'all';
+          yearPillsWrap.querySelectorAll('[data-year-filter]').forEach((b) => {
+            b.classList.toggle('is-active', b === btn);
+          });
+          applyFilters();
+        });
+      }
+
+      if (pubList) {
+        pubList.addEventListener('click', async (e) => {
+          const target = e.target as HTMLElement;
+          const toggleBtn = target.closest<HTMLElement>('[data-bibtex-toggle]');
+          if (toggleBtn) {
+            const targetId = toggleBtn.getAttribute('data-bibtex-toggle');
+            const drawer = targetId ? document.getElementById(targetId) : null;
+            if (!drawer) return;
+            const open = drawer.classList.toggle('is-open');
+            toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            toggleBtn.textContent = open ? 'Hide BibTeX' : 'View BibTeX';
+            return;
+          }
+
+          const copyBtn = target.closest<HTMLElement>('.bibtex-copy-btn');
+          if (copyBtn) {
+            const bib = copyBtn.getAttribute('data-bibtex') || '';
+            const ok = await copyTextWithFallback(bib);
+            if (ok) {
+              const orig = copyBtn.textContent;
+              copyBtn.textContent = 'Copied ✓';
+              setTimeout(() => {
+                copyBtn.textContent = orig;
+              }, 1600);
+            }
+          }
+        });
+      }
+
+      async function syncPublicationsFromCms() {
+        try {
+          const pubs = await fetchCollectionOrdered<any>('publications');
+          if (!pubs.length || !pubList) return;
+
+          if (kickerEl) kickerEl.textContent = `${pubs.length} Indexed Works`;
+
+          const uniqueYears: number[] = Array.from(
+            new Set<number>(pubs.map((p: any) => Number(p.year)).filter((y: number) => y > 0))
+          ).sort((a: number, b: number) => b - a);
+          const uniqueAreas = Array.from(
+            new Set(pubs.map((p) => String(p.areaTitle || '').trim()).filter(Boolean))
+          );
+
+          if (areaSelect) {
+            areaSelect.innerHTML =
+              `<option value="all">All Research Areas (${pubs.length})</option>` +
+              uniqueAreas.map((a) => `<option value="${escHtml(a)}">${escHtml(a)}</option>`).join('');
+          }
+
+          if (yearPillsWrap) {
+            yearPillsWrap.innerHTML =
+              `<button type="button" class="filter-btn is-active" data-year-filter="all">All Years</button>` +
+              uniqueYears
+                .map(
+                  (yr) =>
+                    `<button type="button" class="filter-btn tabular-nums" data-year-filter="${yr}">${yr}</button>`
+                )
+                .join('');
+            activeYear = 'all';
+          }
+
+          pubList.innerHTML = pubs
+            .map((pub, idx) => {
+              const bib = formatClientBibtex(pub);
+              const areaHref = pub.areaSlug ? resolveAreaHref(pub.areaSlug) : '/research-areas';
+              const bibId = `cms-bib-${idx}`;
+              const actions = [
+                isFilled(pub.paperUrl)
+                  ? `<a href="${escHtml(pub.paperUrl)}" target="_blank" rel="noopener noreferrer" class="pub-resource-btn">Paper ↗</a>`
+                  : '',
+                isFilled(pub.githubUrl)
+                  ? `<a href="${escHtml(pub.githubUrl)}" target="_blank" rel="noopener noreferrer" class="pub-resource-btn">GitHub ↗</a>`
+                  : '',
+                isFilled(pub.slidesUrl)
+                  ? `<a href="${escHtml(pub.slidesUrl)}" target="_blank" rel="noopener noreferrer" class="pub-resource-btn">Slides ↗</a>`
+                  : '',
+                isFilled(pub.posterUrl)
+                  ? `<a href="${escHtml(pub.posterUrl)}" target="_blank" rel="noopener noreferrer" class="pub-resource-btn">Poster ↗</a>`
+                  : '',
+                `<button type="button" class="pub-resource-btn bibtex-copy-btn" data-bibtex="${escHtml(bib)}">Copy BibTeX</button>`,
+                `<button type="button" class="pub-resource-btn" data-bibtex-toggle="${bibId}" aria-expanded="false">View BibTeX</button>`,
+              ]
+                .filter(Boolean)
+                .join('');
+
+              return `
+                <article
+                  class="pub-entry"
+                  data-title="${escHtml(String(pub.title || '').toLowerCase())}"
+                  data-authors="${escHtml(String(pub.authors || '').toLowerCase())}"
+                  data-venue="${escHtml(String(pub.conference || '').toLowerCase())}"
+                  data-area="${escHtml(pub.areaTitle || '')}"
+                  data-year="${escHtml(pub.year || '')}"
+                >
+                  <div class="pub-entry__year">${escHtml(pub.year || '—')}</div>
+                  <div>
+                    <h2 class="pub-entry__title">${escHtml(pub.title)}</h2>
+                    <div class="pub-entry__authors">${escHtml(pub.authors)}</div>
+                    <div class="pub-entry__meta">
+                      <span>${escHtml(pub.conference)}</span>
+                      <span aria-hidden="true"> · </span>
+                      <a href="${escHtml(areaHref)}">${escHtml(pub.areaTitle)}</a>
+                    </div>
+                    <div class="pub-entry__actions">${actions}</div>
+                    <div class="bibtex-drawer" id="${bibId}"><pre>${escHtml(bib)}</pre></div>
+                  </div>
+                </article>`;
+            })
+            .join('');
+
+          applyFilters();
+        } catch {
+          // Retain static publications on failure
+        }
+      }
+
+      syncPublicationsFromCms();
+    </script>
+  </body>
+</html>
