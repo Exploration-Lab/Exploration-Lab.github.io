@@ -237,6 +237,54 @@ import Footer from '../components/Footer.astro';
         margin: 0;
       }
 
+      .cms-field__hint {
+        margin: 0.35rem 0 0;
+        font-size: 0.8125rem;
+        line-height: 1.45;
+        color: var(--ink-muted);
+      }
+
+      .cms-field__count {
+        margin-top: 0.3rem;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        color: var(--ink-muted);
+        text-align: right;
+      }
+
+      .cms-field__count.is-over {
+        color: var(--accent-red);
+      }
+
+      .cms-list-tools {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .cms-list-search {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 0.5rem 0.75rem;
+        font-family: var(--font-sans);
+        font-size: 0.9375rem;
+        color: var(--ink-primary);
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+      }
+
+      .cms-list-count {
+        flex: none;
+        font-family: var(--font-mono);
+        font-size: 0.78125rem;
+        color: var(--ink-muted);
+      }
+
+      .cms-list-more {
+        align-self: center;
+      }
+
       .cms-upload {
         margin-top: 0.5rem;
         display: flex;
@@ -335,7 +383,7 @@ import Footer from '../components/Footer.astro';
           </div>
           <h1 class="page-header__title">Exploration Lab CMS</h1>
           <p class="page-header__lead">
-            Manage lab research areas, publications, explorers, news, courses, openings, gallery, and slides.
+            Manage lab research areas, publications, explorers, collaborations, news, courses, openings, gallery, and slides.
           </p>
         </div>
       </section>
@@ -388,6 +436,8 @@ import Footer from '../components/Footer.astro';
               <button type="button" class="filter-btn is-active" data-cms-tab="researchAreas">Research Areas</button>
               <button type="button" class="filter-btn" data-cms-tab="publications">Publications</button>
               <button type="button" class="filter-btn" data-cms-tab="people">Explorers</button>
+              <button type="button" class="filter-btn" data-cms-tab="collaborators">Collaborators</button>
+              <button type="button" class="filter-btn" data-cms-tab="fundedProjects">Projects &amp; Funding</button>
               <button type="button" class="filter-btn" data-cms-tab="news">News</button>
               <button type="button" class="filter-btn" data-cms-tab="courses">Courses</button>
               <button type="button" class="filter-btn" data-cms-tab="openings">Openings</button>
@@ -520,7 +570,8 @@ import Footer from '../components/Footer.astro';
         type CmsImageFolder,
       } from '../lib/firebase';
       import { compressImage, slugifyFileName, formatBytes, isAcceptedImageType } from '../lib/image-compress';
-      import { escHtml } from '../lib/cms-sync';
+      import { escHtml, softTrim } from '../lib/cms-sync';
+      import { NEWS_CATEGORIES, NEWS_SUMMARY_MAX, NEWS_TITLE_MAX, newsCategoryTitle } from '../lib/news-categories';
 
       type FieldDef = {
         name: string;
@@ -531,7 +582,17 @@ import Footer from '../components/Footer.astro';
         options?: Array<{ value: string; label: string }>;
         /** When set, the field gets an "Upload image" button that uploads the file to Cloudinary. */
         upload?: { folder: CmsImageFolder; maxDimension?: number };
+        /** Rows of a textarea (default 3). */
+        rows?: number;
+        /** A small helper line under the field. */
+        hint?: string;
+        /** Shows a live "n / limit" count under the field (the limit comes from MAX_LENGTHS). */
+        counter?: boolean;
       };
+
+      // News, Gallery and Openings keep growing, so their newest entries sit at the top (the lowest "order" number).
+      const NEWEST_FIRST = new Set(['news', 'gallery', 'openings']);
+      const NEWEST_FIRST_HINT = 'Lower numbers are shown first. A new item gets a number that puts it at the top.';
 
       const SCHEMAS: Record<string, { label: string; titleField: string; metaField: string; fields: FieldDef[] }> = {
         researchAreas: {
@@ -595,17 +656,70 @@ import Footer from '../components/Footer.astro';
             { name: 'order', label: 'Display Order', type: 'number', required: true },
           ],
         },
+        collaborators: {
+          label: 'Collaborators',
+          titleField: 'name',
+          metaField: 'kind',
+          fields: [
+            { name: 'name', label: 'Organisation Name', type: 'text', required: true, placeholder: 'e.g. Adobe Research' },
+            {
+              name: 'kind',
+              label: 'Type',
+              type: 'select',
+              required: true,
+              options: [
+                { value: 'industry', label: 'Industry' },
+                { value: 'academia', label: 'Academia' },
+              ],
+            },
+            { name: 'logo', label: 'Logo URL / Path', type: 'text', placeholder: 'Paste an image link, or use Upload image…', upload: { folder: 'collaborators', maxDimension: 600 } },
+            { name: 'link', label: 'Website Link (optional)', type: 'text', placeholder: 'https://...' },
+            { name: 'description', label: 'Short Note (optional)', type: 'textarea', placeholder: 'e.g. Joint work on legal NLP' },
+            { name: 'order', label: 'Display Order', type: 'number', required: true },
+          ],
+        },
+        fundedProjects: {
+          label: 'Projects & Funding',
+          titleField: 'title',
+          metaField: 'sponsor',
+          fields: [
+            { name: 'title', label: 'Project / Grant Title', type: 'text', required: true },
+            {
+              name: 'kind',
+              label: 'Type',
+              type: 'select',
+              required: true,
+              options: [
+                { value: 'project', label: 'Industrial Project' },
+                { value: 'funding', label: 'Funding / Grant' },
+              ],
+            },
+            { name: 'sponsor', label: 'Sponsor / Partner / Funding Agency', type: 'text', required: true },
+            { name: 'period', label: 'Period (optional)', type: 'text', placeholder: '2024 – 2026' },
+            { name: 'amount', label: 'Amount (optional)', type: 'text', placeholder: '₹ 25 lakh' },
+            { name: 'description', label: 'Description (optional)', type: 'textarea' },
+            { name: 'logo', label: 'Sponsor Logo URL / Path (optional)', type: 'text', placeholder: 'Paste an image link, or use Upload image…', upload: { folder: 'collaborators', maxDimension: 600 } },
+            { name: 'link', label: 'Link (optional)', type: 'text', placeholder: 'https://...' },
+            { name: 'order', label: 'Display Order', type: 'number', required: true },
+          ],
+        },
         news: {
           label: 'News',
           titleField: 'title',
           metaField: 'date',
           fields: [
-            { name: 'title', label: 'Headline', type: 'text', required: true },
-            { name: 'date', label: 'Date / Period', type: 'text', required: true },
-            { name: 'category', label: 'Category', type: 'text', required: true, placeholder: 'Outreach / Workshop / Conference' },
-            { name: 'summary', label: 'Summary (optional)', type: 'textarea' },
+            { name: 'title', label: 'Headline (short)', type: 'text', required: true, counter: true, placeholder: 'Won 1st Position at the IndoML 2025 Graduate Forum' },
+            { name: 'date', label: 'Date / Period', type: 'text', required: true, placeholder: '19–21 December 2025' },
+            {
+              name: 'category',
+              label: 'Category',
+              type: 'select',
+              required: true,
+              options: NEWS_CATEGORIES.map((c) => ({ value: c.title, label: c.title })),
+            },
+            { name: 'summary', label: 'Summary, one or two lines (optional)', type: 'textarea', rows: 2, counter: true, placeholder: 'A line or two on what happened, where and when.' },
             { name: 'photo', label: 'Photo Path / URL (optional)', type: 'text', upload: { folder: 'news', maxDimension: 1600 } },
-            { name: 'order', label: 'Display Order', type: 'number', required: true },
+            { name: 'order', label: 'Display Order', type: 'number', required: true, hint: NEWEST_FIRST_HINT },
           ],
         },
         courses: {
@@ -631,12 +745,36 @@ import Footer from '../components/Footer.astro';
           titleField: 'title',
           metaField: 'track',
           fields: [
-            { name: 'title', label: 'Position Title', type: 'text', required: true },
-            { name: 'track', label: 'Track (PhD / MS / MTech / Intern)', type: 'text', required: true },
-            { name: 'status', label: 'Status (Open / Closed)', type: 'text', required: true },
-            { name: 'description', label: 'Details & Eligibility', type: 'textarea' },
-            { name: 'applyLink', label: 'Application Link / Email', type: 'text' },
-            { name: 'order', label: 'Display Order', type: 'number', required: true },
+            { name: 'title', label: 'Position Title', type: 'text', required: true, counter: true, placeholder: 'Research Associate, Legal NLP' },
+            { name: 'track', label: 'Type of Position', type: 'text', required: true, placeholder: 'Research Associate, Postdoc, Intern…' },
+            {
+              name: 'status',
+              label: 'Status',
+              type: 'select',
+              required: true,
+              options: [
+                { value: 'Open', label: 'Open' },
+                { value: 'Closing soon', label: 'Closing soon' },
+                { value: 'Closed', label: 'Closed' },
+              ],
+              hint: 'Open and Closing soon are shown on the Openings page, in the Current Openings dropdown. Closed stays here but is not shown, so it can be opened again later.',
+            },
+            {
+              name: 'description',
+              label: 'Details & Eligibility',
+              type: 'textarea',
+              rows: 6,
+              counter: true,
+              hint: 'A short paragraph is best. Line breaks are kept. Put the last date to apply here.',
+            },
+            {
+              name: 'applyLink',
+              label: 'Application Link / Email',
+              type: 'text',
+              placeholder: 'https://… or name@iitk.ac.in',
+              hint: 'A web link (starting with https://) or an email address. Shown as an Apply link under the details.',
+            },
+            { name: 'order', label: 'Display Order', type: 'number', required: true, hint: NEWEST_FIRST_HINT },
           ],
         },
         gallery: {
@@ -644,7 +782,7 @@ import Footer from '../components/Footer.astro';
           titleField: 'caption',
           metaField: 'section',
           fields: [
-            { name: 'caption', label: 'Caption', type: 'text', required: true },
+            { name: 'caption', label: 'Caption', type: 'text', required: true, counter: true },
             { name: 'alt', label: 'Alt Text', type: 'text', required: true },
             {
               name: 'section',
@@ -658,7 +796,7 @@ import Footer from '../components/Footer.astro';
               ],
             },
             { name: 'path', label: 'Image Path / URL', type: 'text', required: true, upload: { folder: 'gallery', maxDimension: 1600 } },
-            { name: 'order', label: 'Display Order', type: 'number', required: true },
+            { name: 'order', label: 'Display Order', type: 'number', required: true, hint: NEWEST_FIRST_HINT },
           ],
         },
         aboutSlides: {
@@ -668,8 +806,8 @@ import Footer from '../components/Footer.astro';
           fields: [
             { name: 'caption', label: 'Caption', type: 'text', required: true, placeholder: 'Exploration Lab research showcase' },
             { name: 'alt', label: 'Alt Text', type: 'text', required: true, placeholder: 'Exploration Lab group photograph, IIT Kanpur' },
-            { name: 'path', label: 'Image Path / URL', type: 'text', required: true, placeholder: 'Paste an image link, or use Upload image…', upload: { folder: 'slides', maxDimension: 1600 } },
-            { name: 'order', label: 'Display Order', type: 'number', required: true },
+            { name: 'path', label: 'Image Path / URL', type: 'text', required: true, placeholder: 'Paste an image link, or use Upload image…', upload: { folder: 'slides', maxDimension: 1600 }, hint: 'Shown in a 4:3 frame, so landscape photos work best (a wide diagram gets cropped).' },
+            { name: 'order', label: 'Display Order', type: 'number', required: true, hint: 'The lowest number is shown first.' },
           ],
         },
       };
@@ -678,7 +816,9 @@ import Footer from '../components/Footer.astro';
         researchAreas: { title: 200, slug: 120, description: 1500, body: 10000, image: 500 },
         publications: { title: 300, authors: 600, conference: 400, areaTitle: 200, areaSlug: 120, paperUrl: 500, bibtex: 4000, githubUrl: 500, slidesUrl: 500, posterUrl: 500, image: 500 },
         people: { name: 150, role: 40, desc: 300, link: 500, photo: 500 },
-        news: { title: 300, date: 100, category: 60, summary: 2000, photo: 500 },
+        collaborators: { name: 150, kind: 20, logo: 500, link: 500, description: 400 },
+        fundedProjects: { title: 250, kind: 20, sponsor: 200, period: 100, amount: 100, description: 1500, logo: 500, link: 500 },
+        news: { title: NEWS_TITLE_MAX, date: 100, category: 60, summary: NEWS_SUMMARY_MAX, photo: 500 },
         courses: {
           code: 40,
           title: 200,
@@ -697,6 +837,15 @@ import Footer from '../components/Footer.astro';
         aboutSlides: { caption: 200, alt: 250, path: 500 },
         siteAssets: { image: 500, alt: 250, caption: 300 },
       };
+
+      // Prose that is over its limit is cut at a word boundary and closed with "…". Other fields are simply cut.
+      const SOFT_TRIM_FIELDS: Record<string, string[]> = { news: ['title', 'summary'], gallery: ['caption', 'alt'] };
+
+      // Long lists: rows drawn per page, and the list size from which a search box is offered.
+      const LIST_PAGE = 50;
+      const LIST_SEARCH_MIN = 8;
+      let listQuery = '';
+      let listLimit = LIST_PAGE;
 
       let activeTab = 'researchAreas';
       let currentItems: Array<Record<string, any>> = [];
@@ -758,7 +907,23 @@ import Footer from '../components/Footer.astro';
         setTimeout(() => toastEl.classList.remove('is-visible'), 5500);
       }
 
-      function sanitizeForCollection(col: string, item: Record<string, any>): Record<string, any> {
+      /** The short name of a field for messages: "Summary, one or two lines (optional)" becomes "Summary". */
+      function shortLabel(f: FieldDef): string {
+        return f.label.split(/\s*[,(]/)[0].trim() || f.name;
+      }
+
+      /** Counts repeated names: ['Summary', 'Summary', 'Headline'] becomes "Summary ×2, Headline". */
+      function summarizeNames(names: string[]): string {
+        const counts = new Map<string, number>();
+        names.forEach((n) => counts.set(n, (counts.get(n) || 0) + 1));
+        return [...counts.entries()].map(([n, c]) => (c > 1 ? `${n} ×${c}` : n)).join(', ');
+      }
+
+      /**
+       * Cleans one item for storage. Text over its limit is shortened; when `shortened` is given, the name of
+       * every field that had to be shortened is added to it so the admin can be told.
+       */
+      function sanitizeForCollection(col: string, item: Record<string, any>, shortened?: string[]): Record<string, any> {
         const schema = SCHEMAS[col];
         if (!schema) return {};
         const limits = MAX_LENGTHS[col] || {};
@@ -775,9 +940,16 @@ import Footer from '../components/Footer.astro';
             if (col === 'researchAreas' && f.name === 'slug') {
               val = makeSafeId(val || String(item.title || ''), 'area');
             }
+            // The News page has four groups; older free-text categories (Workshop, Conference...) are mapped onto them.
+            if (col === 'news' && f.name === 'category') {
+              val = newsCategoryTitle(val);
+            }
+            const proseOneLine = SOFT_TRIM_FIELDS[col]?.includes(f.name);
+            if (proseOneLine) val = val.replace(/\s+/g, ' ');
             const maxLen = limits[f.name];
             if (maxLen && val.length > maxLen) {
-              val = val.slice(0, maxLen);
+              val = proseOneLine ? softTrim(val, maxLen) : val.slice(0, maxLen);
+              shortened?.push(shortLabel(f));
             }
             if (val !== '' || f.required) {
               clean[f.name] = val;
@@ -793,7 +965,8 @@ import Footer from '../components/Footer.astro';
         const sample: Record<string, any> = { id: `optional-${col.toLowerCase()}-id` };
         schema.fields.forEach((f) => {
           if (f.name === 'order') {
-            sample[f.name] = 1;
+            // News and Gallery rows may leave the number out: new rows are then put at the top.
+            if (!NEWEST_FIRST.has(col)) sample[f.name] = 1;
           } else if (f.name === 'year') {
             sample[f.name] = new Date().getFullYear();
           } else if (f.type === 'select' && f.options?.length) {
@@ -809,6 +982,12 @@ import Footer from '../components/Footer.astro';
 
       function renderBulkHelper(col: string) {
         if (!bulkSamplePreEl) return;
+        const descEl = document.getElementById('cms-bulk-desc');
+        if (descEl) {
+          descEl.textContent = NEWEST_FIRST.has(col)
+            ? 'Upload a JSON file (or paste a JSON array) to add or update multiple entries in one step. A row without an "order" number is put at the top if it is new, and keeps its place if it already exists.'
+            : 'Upload a JSON file (or paste a JSON array) to add or update multiple entries in one step.';
+        }
         const sample = [buildSampleItem(col)];
         bulkSamplePreEl.textContent = JSON.stringify(sample, null, 2);
         if (bulkJsonInputEl) bulkJsonInputEl.value = '';
@@ -1140,19 +1319,103 @@ import Footer from '../components/Footer.astro';
         });
       }
 
+      /** A stored "order" as a number, or null when it is missing or not a number. */
+      function storedOrder(item: Record<string, any>): number | null {
+        const raw = item.order;
+        if (raw === undefined || raw === null || raw === '') return null;
+        const n = Number(raw);
+        return Number.isFinite(n) ? n : null;
+      }
+
+      /** The display number a new item starts with: the top of the list for News and Gallery, the end for the rest. */
+      function nextOrderForNew(): number {
+        if (NEWEST_FIRST.has(activeTab)) {
+          const orders = currentItems.map(storedOrder).filter((n): n is number => n !== null);
+          return orders.length ? Math.min(...orders) - 1 : 1;
+        }
+        return currentItems.length + 1;
+      }
+
+      /** An id that is not used yet in the open list, so adding an item never overwrites another one. */
+      function uniqueDocId(base: string): string {
+        const taken = new Set(currentItems.map((it) => it.id));
+        if (!taken.has(base)) return base;
+        for (let n = 2; n < 1000; n++) {
+          const candidate = `${base.slice(0, 58)}-${n}`;
+          if (!taken.has(candidate)) return candidate;
+        }
+        return `${base.slice(0, 50)}-${Date.now().toString(36)}`;
+      }
+
+      /**
+       * New display numbers for a list after one item moved, changing as few documents as possible: the
+       * numbers already in use are handed out again in the new order, so moving an item one step rewrites
+       * only the two items that swap. If the stored numbers are not clear (missing, repeated), the whole
+       * list is numbered 1, 2, 3, ... once instead.
+       */
+      function planOrderChanges(
+        before: Array<Record<string, any>>,
+        after: Array<Record<string, any>>
+      ): Array<{ id: string; order: number }> {
+        const stored = before.map((it, k) => storedOrder(it) ?? k + 1);
+        const increasing = stored.every((v, k) => k === 0 || v > stored[k - 1]);
+        const slots = increasing ? stored : stored.map((_, k) => k + 1);
+        const was = new Map(before.map((it, k) => [it.id, stored[k]]));
+        const changes: Array<{ id: string; order: number }> = [];
+        after.forEach((it, k) => {
+          if (was.get(it.id) !== slots[k]) changes.push({ id: it.id, order: slots[k] });
+        });
+        return changes;
+      }
+
+      /** Keeps the "n / limit" counters under the form's fields up to date. */
+      function wireCounters(root: ParentNode) {
+        root.querySelectorAll<HTMLElement>('[data-count-for]').forEach((out) => {
+          const input = root.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#f-${out.dataset.countFor}`);
+          const max = Number(out.dataset.max);
+          if (!input || !max) return;
+          const update = () => {
+            const n = input.value.trim().length;
+            out.textContent = n > max ? `${n} / ${max} · will be shortened when saved` : `${n} / ${max}`;
+            out.classList.toggle('is-over', n > max);
+          };
+          input.addEventListener('input', update);
+          update();
+        });
+      }
+
+      /** Scrolls to the form when it is out of sight (for example after "Edit" far down a long list). */
+      function bringFormIntoView() {
+        const panel = formEl?.closest('.cms-panel') as HTMLElement | null;
+        if (!panel) return;
+        const top = panel.getBoundingClientRect().top;
+        if (top < 0 || top > window.innerHeight * 0.6) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
       function renderForm(item?: Record<string, any>) {
         if (!formEl || !formTitleEl) return;
         const schema = SCHEMAS[activeTab];
         if (!schema) return;
         editingId = item ? item.id : null;
-        formTitleEl.textContent = item ? `Edit ${schema.label.slice(0, -1)}` : `Add ${schema.label}`;
+        const noun = (
+          { collaborators: 'Collaborator', fundedProjects: 'Project / Grant', news: 'News Item' } as Record<string, string>
+        )[activeTab] || schema.label.slice(0, -1);
+        formTitleEl.textContent = item ? `Edit ${noun}` : `Add ${noun}`;
+
+        const limits = MAX_LENGTHS[activeTab] || {};
+        const noteHtml = (f: FieldDef) =>
+          (f.counter && limits[f.name]
+            ? `<div class="cms-field__count" data-count-for="${f.name}" data-max="${limits[f.name]}"></div>`
+            : '') + (f.hint ? `<p class="cms-field__hint">${escHtml(f.hint)}</p>` : '');
 
         const fieldsHtml = schema.fields
           .map((f) => {
             const val = item
-              ? (item[f.name] ?? '')
+              ? activeTab === 'news' && f.name === 'category'
+                ? newsCategoryTitle(item[f.name])
+                : (item[f.name] ?? '')
               : f.name === 'order'
-                ? currentItems.length + 1
+                ? nextOrderForNew()
                 : f.name === 'year'
                   ? new Date().getFullYear()
                   : '';
@@ -1160,17 +1423,25 @@ import Footer from '../components/Footer.astro';
               return `
                 <div class="cms-field">
                   <label for="f-${f.name}">${escHtml(f.label)}</label>
-                  <textarea id="f-${f.name}" name="${f.name}" rows="3" ${f.required ? 'required' : ''} placeholder="${escHtml(f.placeholder || '')}">${escHtml(val)}</textarea>
+                  <textarea id="f-${f.name}" name="${f.name}" rows="${f.rows ?? 3}" ${f.required ? 'required' : ''} placeholder="${escHtml(f.placeholder || '')}">${escHtml(val)}</textarea>
+                  ${noteHtml(f)}
                 </div>`;
             }
             if (f.type === 'select') {
-              const opts = (f.options || [])
-                .map((o) => `<option value="${escHtml(o.value)}" ${String(val) === o.value ? 'selected' : ''}>${escHtml(o.label)}</option>`)
-                .join('');
+              // A stored value that is not in the list (older free text, say) stays selected, so saving the item does
+              // not quietly change it to the first choice.
+              const current = String(val);
+              const unknown = current !== '' && !(f.options || []).some((o) => o.value === current);
+              const opts =
+                (unknown ? `<option value="${escHtml(current)}" selected>${escHtml(current)}</option>` : '') +
+                (f.options || [])
+                  .map((o) => `<option value="${escHtml(o.value)}" ${current === o.value ? 'selected' : ''}>${escHtml(o.label)}</option>`)
+                  .join('');
               return `
                 <div class="cms-field">
                   <label for="f-${f.name}">${escHtml(f.label)}</label>
                   <select id="f-${f.name}" name="${f.name}">${opts}</select>
+                  ${noteHtml(f)}
                 </div>`;
             }
             return `
@@ -1178,6 +1449,7 @@ import Footer from '../components/Footer.astro';
                 <label for="f-${f.name}">${escHtml(f.label)}</label>
                 <input id="f-${f.name}" name="${f.name}" type="${f.type}" value="${escHtml(val)}" ${f.required ? 'required' : ''} placeholder="${escHtml(f.placeholder || '')}" />
                 ${f.upload ? uploadWidgetHtml(f.name, f.upload.folder, f.upload.maxDimension) : ''}
+                ${noteHtml(f)}
               </div>`;
           })
           .join('');
@@ -1192,7 +1464,52 @@ import Footer from '../components/Footer.astro';
         const cancelBtn = document.getElementById('cms-cancel-edit');
         if (cancelBtn) cancelBtn.addEventListener('click', () => renderForm());
         wireUploadWidgets(formEl);
+        wireCounters(formEl);
       }
+
+      /** The text of an item that the list search looks through. */
+      function itemSearchText(item: Record<string, any>): string {
+        return [item.id, item.title, item.name, item.code, item.caption, item.alt, item.category, item.section, item.date, item.summary]
+          .map((v) => String(v ?? ''))
+          .join(' ')
+          .toLowerCase();
+      }
+
+      function listRowHtml(item: Record<string, any>, idx: number, canMove: boolean): string {
+        const schema = SCHEMAS[activeTab];
+        const extraLinks =
+          activeTab === 'publications'
+            ? [
+                item.paperUrl ? 'Paper' : '',
+                item.bibtex ? 'BibTeX' : '',
+                item.githubUrl ? 'GitHub' : '',
+                item.slidesUrl ? 'Slides' : '',
+                item.posterUrl ? 'Poster' : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            : activeTab === 'openings'
+              ? String(item.status || '') // shown after the type: "Research Associate · Open"
+              : '';
+        const moveTip = canMove ? '' : ' title="Clear the search to change the order"';
+        return `
+          <div class="cms-item">
+            <div class="cms-item__main">
+              <div class="cms-item__title">${idx + 1}. ${escHtml(item[schema.titleField] || item.id)}</div>
+              <div class="cms-item__meta">
+                ${escHtml(item[schema.metaField] || '')}${extraLinks ? ' · ' + escHtml(extraLinks) : ''}
+              </div>
+            </div>
+            <div class="cms-item__actions">
+              <button type="button" class="cms-mini-btn" data-move="up" data-idx="${idx}" ${!canMove || idx === 0 ? 'disabled' : ''}${moveTip}>↑</button>
+              <button type="button" class="cms-mini-btn" data-move="down" data-idx="${idx}" ${!canMove || idx === currentItems.length - 1 ? 'disabled' : ''}${moveTip}>↓</button>
+              <button type="button" class="cms-mini-btn" data-edit="${idx}">Edit</button>
+              <button type="button" class="cms-mini-btn cms-mini-btn--danger" data-del="${idx}">Delete</button>
+            </div>
+          </div>`;
+      }
+
+      let listBusy = false;
 
       function renderList() {
         if (!listEl) return;
@@ -1203,81 +1520,116 @@ import Footer from '../components/Footer.astro';
           return;
         }
 
-        listEl.innerHTML = currentItems
-          .map((item, idx) => {
-            const extraLinks =
-              activeTab === 'publications'
-                ? [
-                    item.paperUrl ? 'Paper' : '',
-                    item.bibtex ? 'BibTeX' : '',
-                    item.githubUrl ? 'GitHub' : '',
-                    item.slidesUrl ? 'Slides' : '',
-                    item.posterUrl ? 'Poster' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')
-                : '';
-            return `
-              <div class="cms-item">
-                <div class="cms-item__main">
-                  <div class="cms-item__title">${idx + 1}. ${escHtml(item[schema.titleField] || item.id)}</div>
-                  <div class="cms-item__meta">
-                    ${escHtml(item[schema.metaField] || '')}${extraLinks ? ' · ' + escHtml(extraLinks) : ''}
-                  </div>
-                </div>
-                <div class="cms-item__actions">
-                  <button type="button" class="cms-mini-btn" data-move="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''}>↑</button>
-                  <button type="button" class="cms-mini-btn" data-move="down" data-idx="${idx}" ${idx === currentItems.length - 1 ? 'disabled' : ''}>↓</button>
-                  <button type="button" class="cms-mini-btn" data-edit="${idx}">Edit</button>
-                  <button type="button" class="cms-mini-btn cms-mini-btn--danger" data-del="${idx}">Delete</button>
-                </div>
-              </div>`;
-          })
-          .join('');
+        // Long lists get a search box and are drawn a page at a time, so hundreds of items stay easy to handle.
+        const showSearch = currentItems.length > LIST_SEARCH_MIN;
+        if (!showSearch) listQuery = '';
+        listEl.innerHTML =
+          (showSearch
+            ? `<div class="cms-list-tools">
+                <input type="search" id="cms-list-search" class="cms-list-search" placeholder="Search ${escHtml(schema.label)}…" aria-label="Search ${escHtml(schema.label)}" autocomplete="off" />
+                <span class="cms-list-count" id="cms-list-count" aria-live="polite"></span>
+              </div>`
+            : '') + '<div class="cms-list" id="cms-list-rows"></div>';
 
-        listEl.querySelectorAll('[data-edit]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const idx = Number(btn.getAttribute('data-edit'));
-            renderForm(currentItems[idx]);
+        const rowsEl = document.getElementById('cms-list-rows');
+        const countEl = document.getElementById('cms-list-count');
+        const searchEl = document.getElementById('cms-list-search') as HTMLInputElement | null;
+        if (!rowsEl) return;
+        if (searchEl) searchEl.value = listQuery;
+
+        const searchable = currentItems.map(itemSearchText);
+
+        const paint = () => {
+          const tokens = listQuery.toLowerCase().split(/\s+/).filter(Boolean);
+          const matches: number[] = [];
+          currentItems.forEach((_, idx) => {
+            if (tokens.every((t) => searchable[idx].includes(t))) matches.push(idx);
           });
-        });
+          const shown = matches.slice(0, listLimit);
+          if (countEl) {
+            countEl.textContent = tokens.length ? `${matches.length} of ${currentItems.length}` : `${currentItems.length} items`;
+          }
+          if (!matches.length) {
+            rowsEl.innerHTML = `<p style="color: var(--ink-muted); margin: 0;">Nothing matches “${escHtml(listQuery.trim())}”.</p>`;
+            return;
+          }
+          // Moving up or down only makes sense in the full list, so it is off while a search is active.
+          const canMove = tokens.length === 0;
+          rowsEl.innerHTML =
+            shown.map((idx) => listRowHtml(currentItems[idx], idx, canMove)).join('') +
+            (matches.length > shown.length
+              ? `<button type="button" class="cms-mini-btn cms-list-more" data-more>Show more (${matches.length - shown.length} left)</button>`
+              : '');
+        };
 
-        listEl.querySelectorAll('[data-del]').forEach((btn) => {
-          btn.addEventListener('click', async () => {
-            const idx = Number(btn.getAttribute('data-del'));
-            const item = currentItems[idx];
+        if (searchEl) {
+          searchEl.addEventListener('input', () => {
+            listQuery = searchEl.value;
+            listLimit = LIST_PAGE;
+            paint();
+          });
+        }
+
+        rowsEl.addEventListener('click', async (ev) => {
+          const btn = (ev.target as HTMLElement).closest('button');
+          if (!btn || btn.disabled || !rowsEl.contains(btn)) return;
+
+          if (btn.hasAttribute('data-more')) {
+            listLimit += LIST_PAGE;
+            paint();
+            return;
+          }
+
+          if (btn.hasAttribute('data-edit')) {
+            const item = currentItems[Number(btn.getAttribute('data-edit'))];
             if (!item) return;
+            renderForm(item);
+            bringFormIntoView();
+            return;
+          }
+
+          if (listBusy) return;
+
+          if (btn.hasAttribute('data-del')) {
+            const item = currentItems[Number(btn.getAttribute('data-del'))];
+            if (!item) return;
+            const name = String(item[schema.titleField] || item.id).slice(0, 80);
+            if (!window.confirm(`Delete "${name}"? This cannot be undone.`)) return;
+            listBusy = true;
             try {
               await deleteCmsDoc(activeTab, item.id);
               showToast('Item deleted from Firestore.');
               await loadTab();
             } catch (err: any) {
               showToast('Delete failed: ' + (err?.message || ''), true);
+            } finally {
+              listBusy = false;
             }
-          });
-        });
+            return;
+          }
 
-        listEl.querySelectorAll('[data-move]').forEach((btn) => {
-          btn.addEventListener('click', async () => {
+          if (btn.hasAttribute('data-move')) {
             const idx = Number(btn.getAttribute('data-idx'));
-            const dir = btn.getAttribute('data-move');
-            const swapIdx = dir === 'up' ? idx - 1 : idx + 1;
+            const swapIdx = btn.getAttribute('data-move') === 'up' ? idx - 1 : idx + 1;
             if (swapIdx < 0 || swapIdx >= currentItems.length) return;
             const reordered = [...currentItems];
             const [moved] = reordered.splice(idx, 1);
             reordered.splice(swapIdx, 0, moved);
+            const changes = planOrderChanges(currentItems, reordered);
+            listBusy = true;
             try {
-              await saveOrderBatch(
-                activeTab,
-                reordered.map((it) => ({ id: it.id, payload: stripMeta(it, activeTab) }))
-              );
-              showToast('Display order updated.');
+              if (changes.length) await saveOrderBatch(activeTab, changes);
+              showToast(changes.length ? 'Display order updated.' : 'Order unchanged.');
               await loadTab();
             } catch (err: any) {
               showToast('Reorder failed: ' + (err?.message || ''), true);
+            } finally {
+              listBusy = false;
             }
-          });
+          }
         });
+
+        paint();
       }
 
       async function loadTab() {
@@ -1397,18 +1749,20 @@ import Footer from '../components/Footer.astro';
             }
           });
 
-          const payload = sanitizeForCollection(activeTab, rawPayload);
+          const shortened: string[] = [];
+          const payload = sanitizeForCollection(activeTab, rawPayload, shortened);
 
-          const docId =
-            editingId ||
-            makeSafeId(
-              String(payload.slug || payload.code || payload.title || payload.name || payload.caption || ''),
-              activeTab
-            );
+          // In News and Gallery a new item never takes the id of an existing one (that would overwrite it).
+          const baseId = makeSafeId(
+            String(payload.slug || payload.code || payload.title || payload.name || payload.caption || ''),
+            activeTab
+          );
+          const docId = editingId || (NEWEST_FIRST.has(activeTab) ? uniqueDocId(baseId) : baseId);
 
           try {
             await upsertCmsDoc(activeTab, docId, payload);
-            showToast(editingId ? 'Item updated.' : 'Item added.');
+            const cut = shortened.length ? ` Shortened to fit: ${summarizeNames(shortened)}.` : '';
+            showToast((editingId ? 'Item updated.' : 'Item added.') + cut);
             await loadTab();
           } catch (err: any) {
             showToast('Save failed: ' + (err?.message || ''), true);
@@ -1454,12 +1808,19 @@ import Footer from '../components/Footer.astro';
       document.querySelectorAll('[data-cms-tab]').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeTab = btn.getAttribute('data-cms-tab') || 'researchAreas';
+          listQuery = '';
+          listLimit = LIST_PAGE;
           document.querySelectorAll('[data-cms-tab]').forEach((b) => b.classList.toggle('is-active', b === btn));
           loadTab();
         });
       });
 
-      if (newBtn) newBtn.addEventListener('click', () => renderForm());
+      if (newBtn) {
+        newBtn.addEventListener('click', () => {
+          renderForm();
+          bringFormIntoView();
+        });
+      }
 
       if (googleSigninBtn) {
         googleSigninBtn.addEventListener('click', async () => {
@@ -1559,6 +1920,15 @@ import Footer from '../components/Footer.astro';
             return;
           }
 
+          const replaceAll = Boolean(bulkReplaceInputEl?.checked);
+          // News and Gallery: a row without an "order" number goes to the top if it is new and keeps its place if
+          // it already exists. (With "Replace all" the rows are simply numbered in file order.)
+          const topUp = NEWEST_FIRST.has(activeTab) && !replaceAll;
+          const hasOrder = (r: Record<string, any>) => r.order !== undefined && r.order !== null && r.order !== '';
+          const existingById = new Map(currentItems.map((it) => [it.id, it]));
+          const placeAtTop: Array<Record<string, any>> = [];
+          const shortened: string[] = [];
+
           const usedIds = new Set<string>();
           const prepared: Array<{ id: string; payload: Record<string, any> }> = [];
           const errors: string[] = [];
@@ -1572,7 +1942,7 @@ import Footer from '../components/Footer.astro';
               ...rawRow,
               order: rawRow.order ?? idx + 1,
             };
-            const payload = sanitizeForCollection(activeTab, withDefaults);
+            const payload = sanitizeForCollection(activeTab, withDefaults, shortened);
             for (const f of schema.fields) {
               if (!f.required) continue;
               if (f.type === 'number') {
@@ -1593,6 +1963,14 @@ import Footer from '../components/Footer.astro';
               errors.push(`Row ${idx + 1}: invalid gallery section "${payload.section}"`);
               return;
             }
+            if (activeTab === 'collaborators' && !['industry', 'academia'].includes(payload.kind)) {
+              errors.push(`Row ${idx + 1}: invalid type "${payload.kind}" (use industry or academia)`);
+              return;
+            }
+            if (activeTab === 'fundedProjects' && !['project', 'funding'].includes(payload.kind)) {
+              errors.push(`Row ${idx + 1}: invalid type "${payload.kind}" (use project or funding)`);
+              return;
+            }
 
             let docId =
               typeof rawRow.id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(rawRow.id.trim())
@@ -1605,6 +1983,11 @@ import Footer from '../components/Footer.astro';
               docId = `${docId.slice(0, 54)}-${idx + 1}`;
             }
             usedIds.add(docId);
+            if (topUp && !hasOrder(rawRow)) {
+              const existingOrder = storedOrder(existingById.get(docId) ?? {});
+              if (existingOrder !== null) payload.order = existingOrder;
+              else placeAtTop.push(payload);
+            }
             prepared.push({ id: docId, payload });
           });
 
@@ -1613,12 +1996,23 @@ import Footer from '../components/Footer.astro';
             return;
           }
 
-          const replaceAll = Boolean(bulkReplaceInputEl?.checked);
+          // New rows without a number take the numbers just above the current top, in file order.
+          if (placeAtTop.length) {
+            const orders = currentItems.map(storedOrder).filter((n): n is number => n !== null);
+            const first = orders.length ? Math.min(...orders) - placeAtTop.length : 1;
+            placeAtTop.forEach((p, k) => {
+              p.order = first + k;
+            });
+          }
+
           try {
             await batchUpsertCmsDocs(activeTab, prepared, replaceAll);
-            showToast(
-              `${replaceAll ? 'Replaced' : 'Imported / updated'} ${prepared.length} ${schema.label} item(s).`
-            );
+            const notes = [`${replaceAll ? 'Replaced' : 'Imported / updated'} ${prepared.length} ${schema.label} item(s).`];
+            if (placeAtTop.length) {
+              notes.push(`${placeAtTop.length} new ${placeAtTop.length === 1 ? 'item was' : 'items were'} put at the top.`);
+            }
+            if (shortened.length) notes.push(`Shortened to fit: ${summarizeNames(shortened)}.`);
+            showToast(notes.join(' '));
             await loadTab();
           } catch (err: any) {
             showToast('Bulk upload failed: ' + (err?.message || ''), true);

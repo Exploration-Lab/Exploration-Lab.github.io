@@ -6,6 +6,7 @@ const navIcons = [
   { label: 'Research', href: '/research-areas', iconSrc: '/img/testtube.png', type: 'img' as const },
   { label: 'Publications', href: '/publications', type: 'publications' as const },
   { label: 'Explorers', href: '/explorers', iconSrc: '/img/team.png', type: 'img' as const },
+  { label: 'Collaborations', href: '/collaborations', type: 'collaborations' as const },
   { label: 'News', href: '/news', iconSrc: '/img/news.png', type: 'img' as const },
   { label: 'Courses', href: '/courses', type: 'courses' as const },
   { label: 'Gallery', href: '/gallery', type: 'gallery' as const },
@@ -431,6 +432,22 @@ const navIcons = [
                     <line x1="8" y1="13" x2="16" y2="13" />
                     <line x1="8" y1="17" x2="16" y2="17" />
                     <line x1="8" y1="9" x2="10" y2="9" />
+                  </svg>
+                )}
+                {item.type === 'collaborations' && (
+                  <svg
+                    class="landing-icon-btn__svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.45"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="8.5" cy="12" r="5.5" />
+                    <circle cx="15.5" cy="12" r="5.5" />
+                    <circle cx="12" cy="12" r="0.9" fill="currentColor" stroke="none" />
                   </svg>
                 )}
                 {item.type === 'courses' && (

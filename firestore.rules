@@ -110,6 +110,33 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidCollaborator(data) {
+      return data.keys().hasAll(['name', 'kind', 'order', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'kind', 'logo', 'link', 'description', 'order', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 150
+        && data.kind is string && data.kind in ['industry', 'academia']
+        && isOptionalString(data, 'logo', 500)
+        && isOptionalString(data, 'link', 500)
+        && isOptionalString(data, 'description', 400)
+        && (data.order is int || data.order is float)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidFundedProject(data) {
+      return data.keys().hasAll(['title', 'kind', 'sponsor', 'order', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'kind', 'sponsor', 'period', 'amount', 'description', 'logo', 'link', 'order', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 250
+        && data.kind is string && data.kind in ['project', 'funding']
+        && data.sponsor is string && data.sponsor.size() >= 1 && data.sponsor.size() <= 200
+        && isOptionalString(data, 'period', 100)
+        && isOptionalString(data, 'amount', 100)
+        && isOptionalString(data, 'description', 1500)
+        && isOptionalString(data, 'logo', 500)
+        && isOptionalString(data, 'link', 500)
+        && (data.order is int || data.order is float)
+        && data.updatedAt == request.time;
+    }
+
     function isValidCourse(data) {
       return data.keys().hasAll(['code', 'title', 'order', 'updatedAt'])
         && data.keys().hasOnly(['code', 'title', 'credits', 'semester', 'instructor', 'level', 'prerequisites', 'description', 'topics', 'evaluation', 'link', 'order', 'updatedAt'])
@@ -227,6 +254,24 @@ service cloud.firestore {
       allow update: if isAdmin() && isValidId(newsId) && isValidNews(incoming())
         && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'date', 'category', 'summary', 'photo', 'order', 'updatedAt']);
       allow delete: if isAdmin() && isValidId(newsId);
+    }
+
+    match /collaborators/{collaboratorId} {
+      allow get: if isValidId(collaboratorId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(collaboratorId) && isValidCollaborator(incoming());
+      allow update: if isAdmin() && isValidId(collaboratorId) && isValidCollaborator(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'kind', 'logo', 'link', 'description', 'order', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(collaboratorId);
+    }
+
+    match /fundedProjects/{projectId} {
+      allow get: if isValidId(projectId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(projectId) && isValidFundedProject(incoming());
+      allow update: if isAdmin() && isValidId(projectId) && isValidFundedProject(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'kind', 'sponsor', 'period', 'amount', 'description', 'logo', 'link', 'order', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(projectId);
     }
 
     match /courses/{courseId} {

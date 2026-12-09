@@ -25,6 +25,7 @@ import {
 } from 'firebase/firestore';
 import imageHostConfig from '../../image-host-config.json';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { clearCache } from './content-cache';
 
 export const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
@@ -241,6 +242,9 @@ export async function upsertCmsDoc(
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
+  } finally {
+    // The public pages keep a short-lived copy of each list in this browser; drop it so edits show at once.
+    clearCache(collectionName);
   }
 }
 
@@ -250,29 +254,32 @@ export async function deleteCmsDoc(collectionName: string, docId: string): Promi
     await deleteDoc(doc(db, collectionName, docId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  } finally {
+    clearCache(collectionName);
   }
 }
 
+/**
+ * Saves new display numbers for the given documents. Only "order" (and the update time) is written, so the
+ * rest of each document is left exactly as it is, and the caller passes only the documents that moved.
+ */
 export async function saveOrderBatch(
   collectionName: string,
-  items: Array<{ id: string; payload: Record<string, any> }>
+  changes: Array<{ id: string; order: number }>
 ): Promise<void> {
   try {
     const CHUNK = 400;
-    for (let i = 0; i < items.length; i += CHUNK) {
-      const slice = items.slice(i, i + CHUNK);
+    for (let i = 0; i < changes.length; i += CHUNK) {
       const batch = writeBatch(db);
-      slice.forEach(({ id, payload }, localIdx) => {
-        batch.set(doc(db, collectionName, id), {
-          ...payload,
-          order: i + localIdx + 1,
-          updatedAt: serverTimestamp(),
-        });
+      changes.slice(i, i + CHUNK).forEach(({ id, order }) => {
+        batch.update(doc(db, collectionName, id), { order, updatedAt: serverTimestamp() });
       });
       await batch.commit();
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, collectionName);
+  } finally {
+    clearCache(collectionName);
   }
 }
 
@@ -316,6 +323,8 @@ export async function batchUpsertCmsDocs(
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, collectionName);
+  } finally {
+    clearCache(collectionName);
   }
 }
 
@@ -340,6 +349,7 @@ export const CMS_IMAGE_FOLDERS = [
   'research',
   'publications',
   'people',
+  'collaborators',
   'news',
   'gallery',
   'slides',

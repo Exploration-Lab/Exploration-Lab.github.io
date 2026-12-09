@@ -55,6 +55,29 @@ export interface PlaceholderNews {
   order: number;
 }
 
+export interface PlaceholderCollaborator {
+  id: string;
+  name: string;
+  kind: 'industry' | 'academia';
+  logo: string;
+  link: string;
+  description: string;
+  order: number;
+}
+
+export interface PlaceholderFundedProject {
+  id: string;
+  title: string;
+  kind: 'project' | 'funding';
+  sponsor: string;
+  period: string;
+  amount: string;
+  description: string;
+  logo: string;
+  link: string;
+  order: number;
+}
+
 export interface PlaceholderCourse {
   id: string;
   code: string;
@@ -169,7 +192,7 @@ export const placeholderNews: PlaceholderNews[] = [
     id: 'placeholder-news-1',
     title: 'Placeholder News 1',
     date: 'Placeholder date',
-    category: 'Placeholder',
+    category: 'Events',
     summary: PLACEHOLDER_TEXT,
     photo: PLACEHOLDER_IMAGE_1,
     order: 1,
@@ -178,9 +201,41 @@ export const placeholderNews: PlaceholderNews[] = [
     id: 'placeholder-news-2',
     title: 'Placeholder News 2',
     date: 'Placeholder date',
-    category: 'Placeholder',
+    category: 'Events',
     summary: PLACEHOLDER_TEXT,
     photo: PLACEHOLDER_IMAGE_2,
+    order: 2,
+  },
+];
+
+export const placeholderCollaborators: PlaceholderCollaborator[] = [
+  { id: 'placeholder-collaborator-1', name: 'Placeholder Industry Partner', kind: 'industry', logo: '', link: '', description: '', order: 1 },
+  { id: 'placeholder-collaborator-2', name: 'Placeholder University', kind: 'academia', logo: '', link: '', description: '', order: 2 },
+];
+
+export const placeholderFundedProjects: PlaceholderFundedProject[] = [
+  {
+    id: 'placeholder-funded-project-1',
+    title: 'Placeholder Industrial Project',
+    kind: 'project',
+    sponsor: 'Placeholder sponsor',
+    period: 'Placeholder period',
+    amount: '',
+    description: PLACEHOLDER_TEXT,
+    logo: '',
+    link: '',
+    order: 1,
+  },
+  {
+    id: 'placeholder-funded-project-2',
+    title: 'Placeholder Funding',
+    kind: 'funding',
+    sponsor: 'Placeholder funding agency',
+    period: 'Placeholder period',
+    amount: '',
+    description: PLACEHOLDER_TEXT,
+    logo: '',
+    link: '',
     order: 2,
   },
 ];

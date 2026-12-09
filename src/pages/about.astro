@@ -39,13 +39,14 @@ const collaborationItems = [
     label: 'Research Collaborations',
     title: 'Multi-Institutional Co-Authorship & Shared Tasks',
     detail:
-      'Published joint work with researchers across Indian and international academic/legal AI groups—including SemEval LegalEval shared tasks and benchmarks authored alongside colleagues at IIT Kharagpur, IIIT, and partner institutions.',
+      'Published joint work with researchers across Indian and international academic/legal AI groups—including SemEval LegalEval shared tasks and benchmarks authored alongside colleagues at IIT Kharagpur, IIIT, and partner institutions. Our industry and academic collaborators, industrial projects and funding are listed on the Collaborations page.',
   },
   {
     label: 'Open Benchmarks & Outreach',
-    title: 'Public Datasets & Kanpur Community Engagement',
+    title: 'Public Datasets & Community Engagement',
     detail:
       'Maintains open repositories on GitHub and Hugging Face (IL-TUR, CISLR, ISLTranslate, ScriptWorld, EtiCor) alongside local outreach visits with Deaf and Envision School, Kanpur.',
+    link: { href: '/publications', text: 'View publications & datasets →' },
   },
 ];
 ---
@@ -268,6 +269,28 @@ const collaborationItems = [
         margin: 0 auto;
       }
 
+      /* The figure is a link to the large picture (see lib/lightbox.ts): small print can be read there. */
+      .framework-zoom {
+        display: block;
+        cursor: zoom-in;
+      }
+
+      /* On a phone the figure is too small to read, so say that it can be opened. */
+      .framework-hint {
+        display: none;
+        margin: 0.6rem 0 0;
+        text-align: center;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        color: #64748b;
+      }
+
+      @media (max-width: 640px) {
+        .framework-hint {
+          display: block;
+        }
+      }
+
       .framework-caption {
         margin-top: 1rem;
         padding-top: 0.875rem;
@@ -319,6 +342,10 @@ const collaborationItems = [
         line-height: 1.65;
         color: var(--ink-secondary);
         max-width: 68ch;
+      }
+
+      .collab-row__link {
+        margin-top: 0.75rem;
       }
     </style>
   </head>
@@ -424,11 +451,21 @@ const collaborationItems = [
           </div>
 
           <figure class="framework-figure" id="about-framework-figure" data-cms-list>
-            <img
-              id="about-framework-img"
-              src={placeholderFramework.image}
-              alt={placeholderFramework.alt}
-            />
+            <a
+              id="about-framework-link"
+              class="framework-zoom"
+              href={placeholderFramework.image}
+              data-lightbox
+              data-caption={placeholderFramework.caption}
+              title="Click to enlarge"
+            >
+              <img
+                id="about-framework-img"
+                src={placeholderFramework.image}
+                alt={placeholderFramework.alt}
+              />
+            </a>
+            <p class="framework-hint" aria-hidden="true">Tap the figure to enlarge</p>
             <figcaption class="framework-caption">
               <span id="about-framework-caption">{placeholderFramework.caption}</span>
               <a href="/research-areas" style="font-weight: 600;">View detailed research pages →</a>
@@ -445,7 +482,7 @@ const collaborationItems = [
               <div class="section-head__eyebrow">05 · Ecosystem</div>
               <h2 class="section-head__title">Collaborations and Impact</h2>
             </div>
-            <a href="/publications" class="link-more">View publications &amp; datasets →</a>
+            <a href="/collaborations" class="link-more">See all collaborations →</a>
           </div>
 
           <div class="collab-list">
@@ -455,6 +492,7 @@ const collaborationItems = [
                 <div>
                   <h3 class="collab-row__title">{item.title}</h3>
                   <p class="collab-row__detail">{item.detail}</p>
+                  {item.link && <a href={item.link.href} class="link-more collab-row__link">{item.link.text}</a>}
                 </div>
               </div>
             ))}
@@ -468,6 +506,8 @@ const collaborationItems = [
     <script>
       import { fetchCollectionOrdered, fetchSiteAsset } from '../lib/firebase-public';
       import { escHtml, isFilled } from '../lib/cms-sync';
+      import { imageSrcset, resizedImageUrl } from '../lib/image-url';
+      import { initLightbox } from '../lib/lightbox';
 
       const carouselEl = document.getElementById('about-carousel');
       const viewportEl = document.getElementById('about-carousel-viewport');
@@ -550,6 +590,9 @@ const collaborationItems = [
       renderSlide(0);
       resetAutoplay();
 
+      // The research framework figure opens large on click.
+      initLightbox(document.getElementById('about-framework-figure'));
+
       async function syncAboutFromCms() {
         try {
           const [cmsSlides, frameworkAsset] = await Promise.all([
@@ -560,17 +603,22 @@ const collaborationItems = [
           if (cmsSlides.length > 0 && viewportEl && dotsEl) {
             const validSlides = cmsSlides.filter((s) => isFilled(s.path));
             if (validSlides.length > 0) {
+              // Each photo is asked for in a size that fits the frame (Cloudinary links only; other links are used as they are).
               viewportEl.innerHTML = validSlides
-                .map(
-                  (slide, idx) => `
+                .map((slide, idx) => {
+                  const widths = imageSrcset(slide.path, [480, 720, 960, 1280]);
+                  const sizing = widths ? `srcset="${escHtml(widths)}" sizes="(min-width: 960px) 520px, 100vw"` : '';
+                  return `
                   <div class="carousel-slide ${idx === 0 ? 'is-active' : ''}" data-slide="${idx}" data-caption="${escHtml(slide.caption || '')}">
                     <img
-                      src="${escHtml(slide.path)}"
+                      src="${escHtml(resizedImageUrl(slide.path, 960))}"
+                      ${sizing}
                       alt="${escHtml(slide.alt || slide.caption || 'Exploration Lab photography')}"
                       loading="${idx === 0 ? 'eager' : 'lazy'}"
+                      decoding="async"
                     />
-                  </div>`
-                )
+                  </div>`;
+                })
                 .join('');
 
               dotsEl.innerHTML = validSlides
@@ -594,16 +642,28 @@ const collaborationItems = [
           if (frameworkAsset && isFilled(frameworkAsset.image)) {
             const frameworkFigure = document.getElementById('about-framework-figure');
             const frameworkImg = document.getElementById('about-framework-img') as HTMLImageElement | null;
+            const frameworkLink = document.getElementById('about-framework-link') as HTMLAnchorElement | null;
             const frameworkCaption = document.getElementById('about-framework-caption');
             if (frameworkFigure) frameworkFigure.style.display = '';
             if (frameworkImg) {
-              frameworkImg.src = frameworkAsset.image;
+              // A copy that fits the screen, not the full-size file (the full-size one opens on click).
+              frameworkImg.src = resizedImageUrl(frameworkAsset.image, 1600);
+              const widths = imageSrcset(frameworkAsset.image, [800, 1200, 1600, 2000]);
+              if (widths) {
+                frameworkImg.srcset = widths;
+                frameworkImg.sizes = '(min-width: 1200px) 1100px, 92vw';
+              } else {
+                frameworkImg.removeAttribute('srcset');
+                frameworkImg.removeAttribute('sizes');
+              }
               if (isFilled(frameworkAsset.alt)) {
                 frameworkImg.alt = frameworkAsset.alt;
               }
             }
-            if (frameworkCaption && isFilled(frameworkAsset.caption)) {
-              frameworkCaption.textContent = frameworkAsset.caption;
+            if (frameworkLink) frameworkLink.href = resizedImageUrl(frameworkAsset.image, 2400);
+            if (isFilled(frameworkAsset.caption)) {
+              if (frameworkCaption) frameworkCaption.textContent = frameworkAsset.caption;
+              if (frameworkLink) frameworkLink.dataset.caption = frameworkAsset.caption;
             }
           }
         } catch {

@@ -7,6 +7,29 @@ export function escHtml(str: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
+/**
+ * Shortens text to at most `max` characters: cut at a word boundary where there is one, closed with "…".
+ * Text that already fits is returned as it is (trimmed).
+ */
+export function softTrim(value: unknown, max: number): string {
+  const text = String(value ?? '').trim();
+  if (text.length <= max) return text;
+  if (max < 2) return text.slice(0, Math.max(0, max));
+  let cut = text.slice(0, max - 1);
+  // Step back to the last whole word, unless the cut already falls right at the end of a word.
+  if (!/\s/.test(text.charAt(max - 1))) {
+    const lastSpace = cut.search(/\s\S*$/);
+    if (lastSpace >= max * 0.6) cut = cut.slice(0, lastSpace);
+  }
+  return cut.replace(/[\s,;:.\-–—(]+$/, '') + '…';
+}
+
+/** A link that is safe to put in an href: http(s) or mailto only, otherwise empty. */
+export function safeHref(url?: string | null): string {
+  const u = String(url ?? '').trim();
+  return /^(https?:\/\/|mailto:)/i.test(u) ? u : '';
+}
+
 export function isFilled(val?: string | null): boolean {
   return Boolean(val && val.trim() !== '' && val.trim() !== '#');
 }

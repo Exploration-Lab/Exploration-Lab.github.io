@@ -3,83 +3,229 @@ import MainHead from '../components/MainHead.astro';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
 import { placeholderNews } from '../data/placeholders';
+import { groupNews, newsGroupsHtml } from '../lib/news-render';
 
 // Two placeholder items; the real news is loaded from the CMS (see the script below).
-const newsItems = placeholderNews;
+// News is split into four groups; each shows its latest entries and keeps the rest behind a "Show more" button.
+// The markup comes from lib/news-render.ts, the same code the script uses for the CMS entries.
+const placeholderHtml = newsGroupsHtml(groupNews(placeholderNews));
 ---
 
 <html lang="en">
   <head>
     <MainHead
       title="News — Exploration Lab, IIT Kanpur"
-      description="Announcements, outreach visits, workshops, and conference updates from Exploration Lab at IIT Kanpur."
+      description="Publications, events, awards, and talks from Exploration Lab at IIT Kanpur."
     />
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+    <link rel="preconnect" href="https://res.cloudinary.com" />
     <style is:global>
+      /* ---- A group: its title, then its latest entries ---- */
+      .news-group {
+        margin-bottom: 3.5rem;
+      }
+
+      .news-group__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.2rem 1rem;
+        padding-bottom: 0.9rem;
+        border-bottom: 1px solid var(--border-strong);
+      }
+
+      .news-group__title {
+        margin: 0;
+      }
+
+      .news-group__count {
+        font-family: var(--font-mono);
+        font-size: 0.8125rem;
+        color: var(--ink-muted);
+      }
+
+      .news-group__blurb {
+        flex-basis: 100%;
+        margin: 0;
+        font-size: 0.9375rem;
+        color: var(--ink-muted);
+      }
+
+      /* ---- One entry: date, headline with a line or two, and an optional small photo ---- */
       .news-timeline {
         display: flex;
         flex-direction: column;
-        border-top: 1px solid var(--border-hairline);
       }
 
       .news-item {
         display: grid;
-        grid-template-columns: 1fr;
-        gap: 1.25rem 2.5rem;
-        padding-block: 2.25rem;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: 'date date' 'main thumb';
+        gap: 0.3rem 1.25rem;
+        padding-block: 1.15rem;
         border-bottom: 1px solid var(--border-hairline);
         align-items: start;
+        scroll-margin-top: calc(var(--nav-height) + 1.5rem); /* a /news#entry link must not land under the fixed header */
       }
 
       @media (min-width: 768px) {
         .news-item {
-          grid-template-columns: 200px minmax(0, 1fr);
+          grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+          grid-template-areas: 'date main thumb';
+          gap: 0.5rem 2rem;
         }
       }
 
       .news-item__date {
+        grid-area: date;
+        padding-top: 0.2rem;
         font-family: var(--font-mono);
-        font-size: 0.875rem;
+        font-size: 0.8125rem;
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
       }
 
       .news-item__cat {
         display: block;
+        margin-bottom: 0.15rem;
         color: var(--accent-red);
         font-weight: 600;
-        margin-bottom: 0.25rem;
+      }
+
+      .news-item__main {
+        grid-area: main;
+        min-width: 0;
       }
 
       .news-item__title {
-        font-size: 1.375rem;
-        margin-bottom: 0.65rem;
+        margin: 0;
+        font-size: 1.0625rem;
+        line-height: 1.4;
+        font-weight: 600;
         color: var(--ink-primary);
       }
 
       .news-item__body {
-        font-size: 0.96875rem;
-        line-height: 1.7;
+        margin: 0.3rem 0 0;
+        max-width: 64ch;
+        font-size: 0.9375rem;
+        line-height: 1.55;
         color: var(--ink-secondary);
-        max-width: 66ch;
-        margin-bottom: 1.125rem;
       }
 
-      .news-item__body:last-child {
-        margin-bottom: 0;
-      }
-
-      .news-item__photo {
-        max-width: 580px;
-        border-radius: var(--radius-lg);
+      .news-item__thumb {
+        grid-area: thumb;
+        display: block;
+        width: 96px;
+        height: 72px;
+        border-radius: var(--radius-md);
         overflow: hidden;
-        border: 1px solid var(--border-hairline);
         background-color: var(--bg-surface);
       }
 
-      .news-item__photo img {
+      .news-item__thumb img {
         width: 100%;
-        max-height: 360px;
+        height: 100%;
         object-fit: cover;
+        transition: transform 240ms var(--ease-out);
+      }
+
+      /* On a phone the photo stays small beside the headline, and the line or two under it uses the full width. */
+      @media (max-width: 767px) {
+        .news-item {
+          column-gap: 0;
+          grid-template-areas: 'date date' 'title thumb' 'body body';
+        }
+
+        .news-item__main {
+          display: contents;
+        }
+
+        .news-item__title {
+          grid-area: title;
+          min-width: 0;
+          overflow-wrap: anywhere;
+        }
+
+        .news-item__body {
+          grid-area: body;
+          min-width: 0;
+          margin-top: 0;
+          overflow-wrap: anywhere;
+        }
+
+        .news-item__thumb {
+          width: 76px;
+          height: 57px;
+          margin-left: 1rem;
+        }
+      }
+
+      .news-item__thumb:hover img {
+        transform: scale(1.06);
+      }
+
+      .news-item__thumb:focus-visible {
+        outline: 2px solid var(--accent-primary);
+        outline-offset: 2px;
+      }
+
+      /* ---- "Show more": quiet text buttons, no boxes ---- */
+      .news-more {
+        margin-top: 0.25rem;
+      }
+
+      .news-more__btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin: 0;
+        padding: 0.65rem 0;
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+        font-family: var(--font-sans);
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--accent-primary);
+      }
+
+      .news-more__btn:hover {
+        color: var(--accent-primary-hover);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .news-more__left {
+        font-weight: 400;
+        color: var(--ink-muted);
+      }
+
+      .news-more__chevron {
+        font-family: var(--font-mono);
+      }
+
+      /* Open: the extra entries continue the list, and "Show fewer" at the end closes it again. */
+      .news-more__toggle[aria-expanded='true'] {
+        display: none;
+      }
+
+      .news-more__panel {
+        display: none;
+      }
+
+      .news-more__panel.is-open {
+        display: block;
+      }
+
+      .news-more__foot {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 1.75rem;
+      }
+
+      .news-more__next:empty {
+        display: none;
       }
     </style>
   </head>
@@ -96,36 +242,14 @@ const newsItems = placeholderNews;
           </div>
           <h1 class="page-header__title">News</h1>
           <p class="page-header__lead">
-            Chronological announcements, outreach initiatives, workshops, and conference participation from Exploration Lab.
+            Publications, events, awards, and talks from Exploration Lab. The latest two in each group are shown; open a group's dropdown for the rest.
           </p>
         </div>
       </section>
 
       <section class="el-section">
         <div class="el-container">
-          <div class="news-timeline" id="news-timeline" data-cms-list>
-            {newsItems.map((item) => {
-              const fullCopy = item.summary;
-              const hasPhoto = Boolean(item.photo && item.photo.trim() !== '');
-              return (
-                <article class="news-item" id={item.id}>
-                  <div class="news-item__date">
-                    <span class="news-item__cat">{item.category}</span>
-                    <span>{item.date}</span>
-                  </div>
-                  <div>
-                    <h2 class="news-item__title">{item.title}</h2>
-                    {fullCopy && <p class="news-item__body">{fullCopy}</p>}
-                    {hasPhoto && (
-                      <div class="news-item__photo">
-                        <img src={item.photo} alt={item.title} loading="lazy" />
-                      </div>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <div id="news-groups" data-cms-list set:html={placeholderHtml}></div>
         </div>
       </section>
     </main>
@@ -134,34 +258,122 @@ const newsItems = placeholderNews;
 
     <script>
       import { fetchCollectionOrdered } from '../lib/firebase-public';
-      import { escHtml, isFilled } from '../lib/cms-sync';
+      import { initLightbox } from '../lib/lightbox';
+      import { groupNews, newsChunk, newsGroupsHtml, newsNextButtonHtml, newsRest } from '../lib/news-render';
+      import type { NewsGroup, NewsItem } from '../lib/news-render';
+
+      const groupsWrap = document.getElementById('news-groups');
+      let groups: NewsGroup[] = []; // what the CMS entries on the page are made from
+
+      const toggleOf = (catId: string) => groupsWrap?.querySelector<HTMLElement>(`[data-news-toggle="${catId}"]`) ?? null;
+      const panelOf = (catId: string) => document.getElementById(`news-more-${catId}`);
+
+      function setMoreOpen(catId: string, open: boolean) {
+        const btn = toggleOf(catId);
+        const panel = panelOf(catId);
+        if (!btn || !panel) return;
+        const label = btn.querySelector('.news-more__label');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        panel.classList.toggle('is-open', open);
+        if (label) label.textContent = `Show ${btn.dataset.total || ''} more`;
+      }
+
+      // Adds the next batch of a dropdown; false when there was nothing left to add.
+      function addChunk(catId: string): boolean {
+        const group = groups.find((g) => g.cat.id === catId);
+        const panel = panelOf(catId);
+        const list = panel?.querySelector('.news-timeline');
+        const next = panel?.querySelector('.news-more__next');
+        if (!group || !list || !next) return false;
+        const { html, remaining } = newsChunk(group, list.querySelectorAll('.news-item').length);
+        if (!html) return false;
+        list.insertAdjacentHTML('beforeend', html);
+        next.innerHTML = newsNextButtonHtml(catId, remaining);
+        return true;
+      }
+
+      function hashId(): string {
+        try {
+          return decodeURIComponent(location.hash.replace(/^#/, ''));
+        } catch {
+          return '';
+        }
+      }
+
+      // A link such as /news#some-item opens the dropdown that holds the entry (and draws batches until it appears).
+      function openForHash() {
+        const id = hashId();
+        if (!id) return;
+        if (!document.getElementById(id)) {
+          const group = groups.find((g) => newsRest(g).some((item) => item.id === id));
+          for (let guard = 0; group && !document.getElementById(id) && guard < 500; guard++) {
+            if (!addChunk(group.cat.id)) break;
+          }
+        }
+        const target = document.getElementById(id);
+        if (!target) return;
+        const panel = target.closest('.news-more__panel');
+        if (panel) setMoreOpen(panel.id.replace('news-more-', ''), true);
+        target.scrollIntoView();
+      }
+
+      groupsWrap?.addEventListener('click', (e) => {
+        const target = e.target as HTMLElement;
+        const toggle = target.closest<HTMLElement>('[data-news-toggle]');
+        if (toggle) {
+          setMoreOpen(toggle.getAttribute('data-news-toggle') || '', true);
+          return;
+        }
+        const next = target.closest<HTMLElement>('[data-news-next]');
+        if (next) {
+          addChunk(next.getAttribute('data-news-next') || '');
+          return;
+        }
+        const collapse = target.closest<HTMLElement>('[data-news-collapse]');
+        if (collapse) {
+          const catId = collapse.getAttribute('data-news-collapse') || '';
+          setMoreOpen(catId, false);
+          toggleOf(catId)?.scrollIntoView({ block: 'center' }); // do not leave the visitor stranded below a long list
+        }
+      });
+      window.addEventListener('hashchange', openForHash);
+      initLightbox(groupsWrap);
+
+      function render(items: NewsItem[], firstTime: boolean) {
+        if (!groupsWrap) return;
+        // When the list is refreshed behind the visitor's back, keep what they have opened.
+        const wasOpen = new Set(
+          Array.from(groupsWrap.querySelectorAll<HTMLElement>('.news-more__toggle[aria-expanded="true"]')).map(
+            (b) => b.getAttribute('data-news-toggle') || ''
+          )
+        );
+        const drawn = new Map(
+          Array.from(groupsWrap.querySelectorAll<HTMLElement>('.news-more__panel')).map((p) => [
+            p.id.replace('news-more-', ''),
+            p.querySelectorAll('.news-item').length,
+          ])
+        );
+        groups = groupNews(items);
+        groupsWrap.innerHTML = newsGroupsHtml(groups);
+        for (const g of groups) {
+          const id = g.cat.id;
+          const want = drawn.get(id) || 0;
+          while ((panelOf(id)?.querySelectorAll('.news-item').length || 0) < want && addChunk(id)) {
+            // draw as many batches as were on the page before
+          }
+          if (wasOpen.has(id)) setMoreOpen(id, true);
+        }
+        if (firstTime) openForHash();
+      }
 
       async function syncNewsFromCms() {
         try {
-          const items = await fetchCollectionOrdered<any>('news');
+          // A saved copy is shown at once and checked in the background; onUpdate runs only if the news changed.
+          const items = await fetchCollectionOrdered<NewsItem>('news', { onUpdate: (fresh) => render(fresh, false) });
           if (!items.length) return;
-          const timeline = document.getElementById('news-timeline');
-          if (!timeline) return;
-
-          timeline.innerHTML = items
-            .map((item) => {
-              const bodyCopy = isFilled(item.details) ? item.details : item.summary;
-              return `
-                <article class="news-item" id="${escHtml(item.id)}">
-                  <div class="news-item__date">
-                    <span class="news-item__cat">${escHtml(item.category)}</span>
-                    <span>${escHtml(item.date)}</span>
-                  </div>
-                  <div>
-                    <h2 class="news-item__title">${escHtml(item.title)}</h2>
-                    ${isFilled(bodyCopy) ? `<p class="news-item__body">${escHtml(bodyCopy)}</p>` : ''}
-                    ${isFilled(item.photo) ? `<div class="news-item__photo"><img src="${escHtml(item.photo)}" alt="${escHtml(item.title)}" loading="lazy" /></div>` : ''}
-                  </div>
-                </article>`;
-            })
-            .join('');
+          render(items, true);
         } catch {
-          // Retain static news items on failure
+          // Retain the static placeholder entries on failure
         }
       }
 

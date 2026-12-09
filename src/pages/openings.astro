@@ -2,21 +2,42 @@
 import MainHead from '../components/MainHead.astro';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
-import { placeholderOpenings } from '../data/placeholders';
 
-// Two placeholder tracks; the real openings are loaded from the CMS (see the script below).
-const tracks = placeholderOpenings.map((o) => ({
-  title: o.title,
-  status: `${o.track} · ${o.status}`,
-  detail: o.description,
-}));
+// The four programmes are written here and not in the CMS: they are always on the page, even when the CMS cannot be
+// reached. New jobs are added in the CMS (Openings tab) and appear in the "Current Openings" dropdown below them.
+const programmes = [
+  {
+    title: 'PhD',
+    meta: 'Doctoral research',
+    detail:
+      'For candidates interested in Natural Language Understanding and Multimodal Machine Learning. Read about our research areas and recent publications, then write to Dr. Ashutosh Modi ahead of the IIT Kanpur CSE admission cycle.',
+  },
+  {
+    title: 'MS',
+    meta: 'MS (Research)',
+    detail:
+      'For MS (Research) candidates who want to work on the same themes. Look through our research areas and recent publications, and get in touch by email ahead of the IIT Kanpur CSE admission cycle.',
+  },
+  {
+    title: 'MTech',
+    meta: 'Thesis and projects',
+    detail:
+      'For IIT Kanpur MTech students looking for thesis or project work with the lab. Review our recent publications and contact Dr. Ashutosh Modi.',
+  },
+  {
+    title: 'BTech',
+    meta: 'Undergraduate projects',
+    detail:
+      'For IIT Kanpur BTech students looking for research or project work with the lab. Review our recent publications and contact Dr. Ashutosh Modi.',
+  },
+];
 ---
 
 <html lang="en">
   <head>
     <MainHead
       title="Openings — Exploration Lab, IIT Kanpur"
-      description="Prospective PhD, MS/MTech, BTech, and research opportunities at Exploration Lab, CSE, IIT Kanpur."
+      description="PhD, MS, MTech and BTech opportunities, and current job openings, at Exploration Lab, CSE, IIT Kanpur."
     />
     <style is:global>
       .status-banner {
@@ -47,9 +68,29 @@ const tracks = placeholderOpenings.map((o) => ({
         color: var(--ink-primary);
       }
 
-      .tracks-list {
-        border-top: 1px solid var(--border-hairline);
+      /* ---- Programmes: always on the page ---- */
+      .openings-group {
         margin-bottom: 2.5rem;
+      }
+
+      .openings-group__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.2rem 1rem;
+        padding-bottom: 0.9rem;
+        border-bottom: 1px solid var(--border-strong);
+      }
+
+      .openings-group__title {
+        margin: 0;
+      }
+
+      .openings-group__blurb {
+        flex-basis: 100%;
+        margin: 0;
+        font-size: 0.9375rem;
+        color: var(--ink-muted);
       }
 
       .track-row {
@@ -62,7 +103,7 @@ const tracks = placeholderOpenings.map((o) => ({
 
       @media (min-width: 768px) {
         .track-row {
-          grid-template-columns: 280px 1fr;
+          grid-template-columns: 280px minmax(0, 1fr);
         }
       }
 
@@ -77,8 +118,117 @@ const tracks = placeholderOpenings.map((o) => ({
         color: var(--ink-muted);
       }
 
+      .track-row__status .is-soon {
+        color: var(--accent-red);
+        font-weight: 600;
+      }
+
       .track-row__detail {
         margin: 0;
+        font-size: 0.96875rem;
+        line-height: 1.65;
+        color: var(--ink-secondary);
+      }
+
+      /* A job's details keep the line breaks typed in the CMS. */
+      .track-row__detail--lines {
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+      }
+
+      .track-row__apply {
+        margin-top: 0.75rem;
+      }
+
+      /* ---- Current Openings: a dropdown that stays closed until clicked (same look as the dropdowns on Explorers) ---- */
+      .openings-dropdown {
+        margin-bottom: 2.5rem;
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+        background-color: var(--bg-subtle);
+        overflow: hidden;
+        scroll-margin-top: calc(var(--nav-height) + 1.5rem); /* /openings#current-openings must not land under the header */
+      }
+
+      .openings-dropdown__heading {
+        margin: 0;
+      }
+
+      .openings-dropdown__toggle {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.25rem 1.5rem;
+        background: transparent;
+        border: 0;
+        text-align: left;
+        cursor: pointer;
+        color: var(--ink-primary);
+        font: inherit;
+      }
+
+      .openings-dropdown__toggle:hover {
+        background-color: var(--bg-surface);
+      }
+
+      .openings-dropdown__left {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.2rem 0.875rem;
+      }
+
+      .openings-dropdown__title {
+        font-family: var(--font-display);
+        font-size: 1.375rem;
+        font-weight: 700;
+      }
+
+      .openings-dropdown__count {
+        font-family: var(--font-mono);
+        font-size: 0.8125rem;
+        font-weight: 400;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* With open positions the number is in the accent colour, so it is not missed while the dropdown is closed. */
+      .openings-dropdown__count.is-live {
+        color: var(--accent-red);
+        font-weight: 600;
+      }
+
+      .openings-dropdown__chevron {
+        flex-shrink: 0;
+        font-family: var(--font-mono);
+        font-size: 0.9375rem;
+        color: var(--accent-primary);
+        transition: transform 180ms var(--ease-out);
+      }
+
+      .openings-dropdown__toggle[aria-expanded='true'] .openings-dropdown__chevron {
+        transform: rotate(180deg);
+      }
+
+      .openings-dropdown__panel {
+        display: none;
+        padding: 0 1.5rem;
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .openings-dropdown__panel.is-open {
+        display: block;
+      }
+
+      .openings-dropdown__panel .track-row:last-child {
+        border-bottom: 0;
+      }
+
+      .openings-empty {
+        margin: 0;
+        padding-block: 1.5rem;
         font-size: 0.96875rem;
         line-height: 1.65;
         color: var(--ink-secondary);
@@ -98,33 +248,66 @@ const tracks = placeholderOpenings.map((o) => ({
           </div>
           <h1 class="page-header__title">Openings</h1>
           <p class="page-header__lead">
-            Information for prospective PhD, MS/MTech, BTech, and internship applicants interested in joining Exploration Lab at IIT Kanpur.
+            How to join Exploration Lab at IIT Kanpur: the PhD, MS, MTech and BTech programmes, and the current job openings listed below them.
           </p>
         </div>
       </section>
 
       <section class="el-section">
         <div class="el-container">
-          <div class="status-banner" id="openings-status-banner">
+          <div class="openings-group">
+            <div class="openings-group__head">
+              <h2 class="openings-group__title">Programmes</h2>
+              <p class="openings-group__blurb">PhD, MS, MTech and BTech. Write to us to talk about research with the lab.</p>
+            </div>
+            <div class="tracks-list" id="openings-programmes">
+              {programmes.map((p) => (
+                <div class="track-row">
+                  <div>
+                    <h3 class="track-row__title">{p.title}</h3>
+                    <span class="track-row__status">{p.meta}</span>
+                  </div>
+                  <p class="track-row__detail">{p.detail}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <!-- New jobs: added in the CMS, listed here. Closed until clicked. /openings#current-openings opens it. -->
+          <section class="openings-dropdown" id="current-openings">
+            <h2 class="openings-dropdown__heading">
+              <button
+                type="button"
+                class="openings-dropdown__toggle"
+                id="current-openings-btn"
+                aria-expanded="false"
+                aria-controls="current-openings-panel"
+              >
+                <span class="openings-dropdown__left">
+                  <span class="openings-dropdown__title">Current Openings</span>
+                  <span class="openings-dropdown__count" id="current-openings-count" data-cms-list>Click to view</span>
+                </span>
+                <span class="openings-dropdown__chevron" aria-hidden="true">▾</span>
+              </button>
+            </h2>
+
+            <div class="openings-dropdown__panel" id="current-openings-panel" role="region" aria-labelledby="current-openings-btn">
+              <div id="current-openings-list" data-cms-list>
+                <p class="openings-empty">
+                  Open positions are listed here when they are available. For anything not listed, you are welcome to write to Dr. Ashutosh Modi.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <div class="status-banner">
             <div>
-              <div class="status-banner__label" id="openings-status-label" data-cms-list>Current Status</div>
-              <p class="status-banner__text" id="openings-status-text" data-cms-list>Detailed opening listings are coming soon.</p>
+              <div class="status-banner__label">Get in touch</div>
+              <p class="status-banner__text">Questions about a programme or an opening? Write to Dr. Ashutosh Modi.</p>
             </div>
             <a href="mailto:ashutoshm@cse.iitk.ac.in" class="btn-academic btn-academic--primary">
               Email Inquiries
             </a>
-          </div>
-
-          <div class="tracks-list" id="openings-tracks-list" data-cms-list>
-            {tracks.map((track) => (
-              <div class="track-row">
-                <div>
-                  <h2 class="track-row__title">{track.title}</h2>
-                  <span class="track-row__status">{track.status}</span>
-                </div>
-                <p class="track-row__detail">{track.detail}</p>
-              </div>
-            ))}
           </div>
 
           <div style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: center;">
@@ -143,51 +326,91 @@ const tracks = placeholderOpenings.map((o) => ({
 
     <script>
       import { fetchCollectionOrdered } from '../lib/firebase-public';
-      import { escHtml, isFilled } from '../lib/cms-sync';
+      import { escHtml, safeHref } from '../lib/cms-sync';
+
+      interface Opening {
+        id: string;
+        title?: string;
+        track?: string;
+        status?: string;
+        description?: string;
+        applyLink?: string;
+      }
+
+      const toggleBtn = document.getElementById('current-openings-btn');
+      const panel = document.getElementById('current-openings-panel');
+      const listEl = document.getElementById('current-openings-list');
+      const countEl = document.getElementById('current-openings-count');
+
+      function setOpen(isOpen: boolean) {
+        toggleBtn?.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        panel?.classList.toggle('is-open', isOpen);
+      }
+
+      toggleBtn?.addEventListener('click', () => {
+        setOpen(toggleBtn.getAttribute('aria-expanded') !== 'true');
+      });
+
+      // A link to /openings#current-openings (from a news item, an email...) opens the dropdown.
+      function openIfLinked() {
+        if (window.location.hash === '#current-openings') setOpen(true);
+      }
+      openIfLinked();
+      window.addEventListener('hashchange', openIfLinked);
+
+      // Only "Open" and "Closing soon" positions are shown. A position set to "Closed" (or any older free text, such as
+      // "Details coming soon") stays in the CMS but is not shown on the page.
+      const isLive = (o: Opening) => /^\s*(open|closing)/i.test(String(o.status ?? ''));
+      const isClosingSoon = (o: Opening) => /^\s*closing/i.test(String(o.status ?? ''));
+
+      /** An application link: a web link, or an email address (which becomes a mailto link). Anything else is not linked. */
+      function applyHref(link?: string): string {
+        const raw = String(link ?? '').trim();
+        if (!raw) return '';
+        const withScheme = raw.includes('@') && !/^(mailto:|https?:)/i.test(raw) ? `mailto:${raw}` : raw;
+        return safeHref(withScheme);
+      }
+
+      function rowHtml(o: Opening): string {
+        const href = applyHref(o.applyLink);
+        const isMail = /^mailto:/i.test(href);
+        const apply = href
+          ? `<a href="${escHtml(href)}" class="link-more track-row__apply"${isMail ? '' : ' target="_blank" rel="noopener noreferrer"'}>${isMail ? 'Apply by email →' : 'Apply or read more ↗'}</a>`
+          : '';
+        const details = String(o.description ?? '').trim();
+        return `
+          <article class="track-row">
+            <div>
+              <h3 class="track-row__title">${escHtml(o.title)}</h3>
+              <span class="track-row__status">${escHtml(o.track)} · <span${isClosingSoon(o) ? ' class="is-soon"' : ''}>${escHtml(o.status)}</span></span>
+            </div>
+            <div>
+              ${details ? `<p class="track-row__detail track-row__detail--lines">${escHtml(details)}</p>` : ''}
+              ${apply}
+            </div>
+          </article>`;
+      }
+
+      function render(openings: Opening[]) {
+        const live = openings.filter(isLive);
+        if (countEl) {
+          countEl.textContent =
+            live.length === 0 ? 'No open positions right now' : live.length === 1 ? '1 open position' : `${live.length} open positions`;
+          countEl.classList.toggle('is-live', live.length > 0);
+        }
+        if (!listEl) return;
+        listEl.innerHTML = live.length
+          ? live.map(rowHtml).join('')
+          : '<p class="openings-empty">There are no open positions at the moment. New calls, for example for research associates or interns, are posted here when they open. You are welcome to write to Dr. Ashutosh Modi in the meantime.</p>';
+      }
 
       async function syncOpeningsFromCms() {
         try {
-          const openings = await fetchCollectionOrdered<any>('openings');
-          if (!openings.length) return;
-
-          const labelEl = document.getElementById('openings-status-label');
-          const textEl = document.getElementById('openings-status-text');
-          const listEl = document.getElementById('openings-tracks-list');
-          const openCount = openings.filter((o) =>
-            String(o.status || '').toLowerCase().includes('open')
-          ).length;
-
-          if (labelEl) labelEl.textContent = 'Current Status';
-          if (textEl) {
-            textEl.textContent =
-              openCount > 0
-                ? `${openCount} active opening(s) listed below.`
-                : `${openings.length} position track(s) listed below.`;
-          }
-          if (!listEl) return;
-
-          listEl.innerHTML = openings
-            .map((o) => {
-              const applyHref = isFilled(o.applyLink)
-                ? o.applyLink.includes('@') && !o.applyLink.startsWith('mailto:') && !o.applyLink.startsWith('http')
-                  ? `mailto:${o.applyLink}`
-                  : o.applyLink
-                : '';
-              return `
-                <div class="track-row">
-                  <div>
-                    <h2 class="track-row__title">${escHtml(o.title)}</h2>
-                    <span class="track-row__status">${escHtml(o.track)} · ${escHtml(o.status)}</span>
-                  </div>
-                  <div>
-                    <p class="track-row__detail">${escHtml(o.description || '')}</p>
-                    ${applyHref ? `<a href="${escHtml(applyHref)}" target="_blank" rel="noopener noreferrer" class="link-more" style="margin-top: 0.5rem;">Apply / More Details ↗</a>` : ''}
-                  </div>
-                </div>`;
-            })
-            .join('');
+          // A saved copy is shown straight away and the list is checked in the background (see firebase-public.ts).
+          const openings = await fetchCollectionOrdered<Opening>('openings', { onUpdate: render });
+          render(openings);
         } catch {
-          // Retain static openings tracks on failure
+          // Keep the text that is already on the page: it is true whether or not there are open positions.
         }
       }
 

@@ -1,0 +1,393 @@
+---
+import MainHead from '../components/MainHead.astro';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+import { placeholderCollaborators, placeholderFundedProjects } from '../data/placeholders';
+import { safeHref } from '../lib/cms-sync';
+
+// Two placeholder entries per list; the real collaborators, projects and funding come from the CMS (see the script below).
+const partnerGroups = [
+  { kind: 'industry', title: 'Industry Collaborators', blurb: 'Companies and industry labs we work with.' },
+  { kind: 'academia', title: 'Academic Collaborators', blurb: 'Universities and research institutions we collaborate with.' },
+] as const;
+
+const projectGroups = [
+  { kind: 'project', title: 'Industrial Projects', blurb: 'Projects carried out together with, or sponsored by, industry.' },
+  { kind: 'funding', title: 'Funding & Grants', blurb: 'Research grants, fellowships and other funding supporting the lab.' },
+] as const;
+
+const partners = partnerGroups.map((g) => ({ ...g, items: placeholderCollaborators.filter((c) => c.kind === g.kind) })).filter((g) => g.items.length);
+const projects = projectGroups.map((g) => ({ ...g, items: placeholderFundedProjects.filter((p) => p.kind === g.kind) })).filter((g) => g.items.length);
+---
+
+<html lang="en">
+  <head>
+    <MainHead
+      title="Collaborations — Exploration Lab, IIT Kanpur"
+      description="Industry and academic collaborators, industrial projects and research funding of Exploration Lab at IIT Kanpur."
+    />
+    <style is:global>
+      .collab-group {
+        margin-bottom: 3.5rem;
+      }
+
+      .collab-group__head {
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .collab-group__head h2 {
+        margin-bottom: 0.35rem;
+      }
+
+      .collab-group__head p {
+        margin: 0;
+        font-size: 0.9375rem;
+        color: var(--ink-muted);
+      }
+
+      /* ---- Collaborator logos ---- */
+      .collab-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        gap: 1.25rem;
+      }
+
+      .collab-card {
+        display: flex;
+        flex-direction: column;
+        background-color: var(--bg-elevated);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        color: inherit;
+        transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+      }
+
+      a.collab-card:hover {
+        border-color: var(--accent-primary);
+        box-shadow: var(--shadow-subtle);
+        color: inherit;
+      }
+
+      /* Logos sit on white in both themes, so dark logos stay readable in dark mode. */
+      .collab-card__logo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 130px;
+        padding: 1.25rem;
+        background-color: #ffffff;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .collab-card__logo img {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+      }
+
+      .collab-card__logo--text {
+        font-family: var(--font-display);
+        font-size: 1.125rem;
+        font-weight: 700;
+        line-height: 1.25;
+        text-align: center;
+        color: #1a1a1a;
+      }
+
+      .collab-card__body {
+        padding: 0.85rem 1rem 1rem;
+      }
+
+      .collab-card__name {
+        margin: 0;
+        font-size: 0.9875rem;
+        font-weight: 600;
+        color: var(--ink-primary);
+      }
+
+      .collab-card__desc {
+        margin: 0.35rem 0 0;
+        font-size: 0.875rem;
+        line-height: 1.55;
+        color: var(--ink-muted);
+      }
+
+      /* ---- Projects and funding ---- */
+      .collab-projects {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .collab-project {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1rem 1.75rem;
+        padding-block: 1.75rem;
+        border-bottom: 1px solid var(--border-hairline);
+        align-items: start;
+      }
+
+      @media (min-width: 640px) {
+        .collab-project {
+          grid-template-columns: 140px minmax(0, 1fr);
+        }
+      }
+
+      .collab-project--nologo {
+        grid-template-columns: 1fr;
+      }
+
+      .collab-project__logo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 140px;
+        height: 90px;
+        padding: 0.75rem;
+        background-color: #ffffff;
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+      }
+
+      .collab-project__logo img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+      }
+
+      .collab-project__title {
+        margin: 0 0 0.35rem;
+        font-size: 1.25rem;
+        color: var(--ink-primary);
+      }
+
+      .collab-project__meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+        margin-bottom: 0.65rem;
+        font-family: var(--font-mono);
+        font-size: 0.8125rem;
+        color: var(--ink-muted);
+      }
+
+      .collab-project__sponsor {
+        color: var(--accent-red);
+        font-weight: 600;
+      }
+
+      .collab-project__body {
+        margin: 0 0 0.75rem;
+        max-width: 68ch;
+        font-size: 0.96875rem;
+        line-height: 1.7;
+        color: var(--ink-secondary);
+      }
+
+      .collab-project__link {
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+
+      .collab-empty {
+        padding: 2rem 0;
+        color: var(--ink-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <Navbar active="collaborations" />
+
+    <main>
+      <section class="page-header">
+        <div class="el-container">
+          <div class="page-header__kicker">
+            <span class="page-header__accent-dot">Collaborations</span>
+            <span aria-hidden="true">·</span>
+            <span>Industry, Academia &amp; Funding</span>
+          </div>
+          <h1 class="page-header__title">Collaborations</h1>
+          <p class="page-header__lead">
+            The industry and academic partners we work with, the industrial projects we carry out, and the funding that supports Exploration Lab.
+          </p>
+        </div>
+      </section>
+
+      <section class="el-section">
+        <div class="el-container">
+          <div id="collab-wrap" data-cms-list>
+            <div id="collab-partners">
+              {partners.map((g) => (
+                <section class="collab-group" data-collab-group={g.kind}>
+                  <div class="collab-group__head">
+                    <h2>{g.title}</h2>
+                    <p>{g.blurb}</p>
+                  </div>
+                  <div class="collab-grid">
+                    {g.items.map((c) => {
+                      const href = safeHref(c.link);
+                      const logo = c.logo ? (
+                        <div class="collab-card__logo"><img src={c.logo} alt={`${c.name} logo`} loading="lazy" /></div>
+                      ) : (
+                        <div class="collab-card__logo collab-card__logo--text">{c.name}</div>
+                      );
+                      const body = (c.logo || c.description) && (
+                        <div class="collab-card__body">
+                          {c.logo && <h3 class="collab-card__name">{c.name}</h3>}
+                          {c.description && <p class="collab-card__desc">{c.description}</p>}
+                        </div>
+                      );
+                      return href ? (
+                        <a class="collab-card" href={href} target="_blank" rel="noopener noreferrer">{logo}{body}</a>
+                      ) : (
+                        <div class="collab-card">{logo}{body}</div>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+            </div>
+
+            <div id="collab-projects">
+              {projects.map((g) => (
+                <section class="collab-group" data-collab-group={g.kind}>
+                  <div class="collab-group__head">
+                    <h2>{g.title}</h2>
+                    <p>{g.blurb}</p>
+                  </div>
+                  <div class="collab-projects">
+                    {g.items.map((p) => {
+                      const href = safeHref(p.link);
+                      return (
+                        <article class:list={['collab-project', { 'collab-project--nologo': !p.logo }]}>
+                          {p.logo && <div class="collab-project__logo"><img src={p.logo} alt={`${p.sponsor} logo`} loading="lazy" /></div>}
+                          <div>
+                            <h3 class="collab-project__title">{p.title}</h3>
+                            <div class="collab-project__meta">
+                              <span class="collab-project__sponsor">{p.sponsor}</span>
+                              {p.period && <span>{p.period}</span>}
+                              {p.amount && <span>{p.amount}</span>}
+                            </div>
+                            {p.description && <p class="collab-project__body">{p.description}</p>}
+                            {href && <a class="collab-project__link" href={href} target="_blank" rel="noopener noreferrer">Learn more →</a>}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+            </div>
+
+            <p class="collab-empty" id="collab-empty" hidden>Our collaborations will be listed here soon.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <Footer />
+
+    <script>
+      import { fetchCollectionOrdered } from '../lib/firebase-public';
+      import { escHtml, isFilled, safeHref } from '../lib/cms-sync';
+
+      const partnersEl = document.getElementById('collab-partners');
+      const projectsEl = document.getElementById('collab-projects');
+      const emptyEl = document.getElementById('collab-empty');
+
+      const PARTNER_GROUPS = [
+        { kind: 'industry', title: 'Industry Collaborators', blurb: 'Companies and industry labs we work with.' },
+        { kind: 'academia', title: 'Academic Collaborators', blurb: 'Universities and research institutions we collaborate with.' },
+      ];
+      const PROJECT_GROUPS = [
+        { kind: 'project', title: 'Industrial Projects', blurb: 'Projects carried out together with, or sponsored by, industry.' },
+        { kind: 'funding', title: 'Funding & Grants', blurb: 'Research grants, fellowships and other funding supporting the lab.' },
+      ];
+
+      function head(title: string, blurb: string) {
+        return `<div class="collab-group__head"><h2>${escHtml(title)}</h2><p>${escHtml(blurb)}</p></div>`;
+      }
+
+      function partnerCard(c: any): string {
+        const href = safeHref(c.link);
+        const logo = isFilled(c.logo)
+          ? `<div class="collab-card__logo"><img src="${escHtml(c.logo)}" alt="${escHtml(c.name)} logo" loading="lazy" /></div>`
+          : `<div class="collab-card__logo collab-card__logo--text">${escHtml(c.name)}</div>`;
+        const hasLogo = isFilled(c.logo);
+        const hasNote = isFilled(c.description);
+        const body = `${logo}${
+          hasLogo || hasNote
+            ? `<div class="collab-card__body">${hasLogo ? `<h3 class="collab-card__name">${escHtml(c.name)}</h3>` : ''}${
+                hasNote ? `<p class="collab-card__desc">${escHtml(c.description)}</p>` : ''
+              }</div>`
+            : ''
+        }`;
+        return href
+          ? `<a class="collab-card" href="${escHtml(href)}" target="_blank" rel="noopener noreferrer">${body}</a>`
+          : `<div class="collab-card">${body}</div>`;
+      }
+
+      function projectCard(p: any): string {
+        const href = safeHref(p.link);
+        const logo = isFilled(p.logo)
+          ? `<div class="collab-project__logo"><img src="${escHtml(p.logo)}" alt="${escHtml(p.sponsor)} logo" loading="lazy" /></div>`
+          : '';
+        return `
+          <article class="collab-project${logo ? '' : ' collab-project--nologo'}">
+            ${logo}
+            <div>
+              <h3 class="collab-project__title">${escHtml(p.title)}</h3>
+              <div class="collab-project__meta">
+                <span class="collab-project__sponsor">${escHtml(p.sponsor)}</span>
+                ${isFilled(p.period) ? `<span>${escHtml(p.period)}</span>` : ''}
+                ${isFilled(p.amount) ? `<span>${escHtml(p.amount)}</span>` : ''}
+              </div>
+              ${isFilled(p.description) ? `<p class="collab-project__body">${escHtml(p.description)}</p>` : ''}
+              ${href ? `<a class="collab-project__link" href="${escHtml(href)}" target="_blank" rel="noopener noreferrer">Learn more →</a>` : ''}
+            </div>
+          </article>`;
+      }
+
+      async function syncCollaborationsFromCms() {
+        try {
+          // Both lists are fetched before anything is replaced, so a failure leaves the page as it was.
+          const [partners, projects] = await Promise.all([
+            fetchCollectionOrdered<any>('collaborators'),
+            fetchCollectionOrdered<any>('fundedProjects'),
+          ]);
+
+          if (partnersEl) {
+            partnersEl.innerHTML = PARTNER_GROUPS.map((g) => ({ g, list: partners.filter((c) => c.kind === g.kind) }))
+              .filter((x) => x.list.length)
+              .map(
+                (x) => `<section class="collab-group" data-collab-group="${x.g.kind}">${head(x.g.title, x.g.blurb)}<div class="collab-grid">${x.list
+                  .map(partnerCard)
+                  .join('')}</div></section>`
+              )
+              .join('');
+          }
+          if (projectsEl) {
+            projectsEl.innerHTML = PROJECT_GROUPS.map((g) => ({ g, list: projects.filter((p) => p.kind === g.kind) }))
+              .filter((x) => x.list.length)
+              .map(
+                (x) => `<section class="collab-group" data-collab-group="${x.g.kind}">${head(x.g.title, x.g.blurb)}<div class="collab-projects">${x.list
+                  .map(projectCard)
+                  .join('')}</div></section>`
+              )
+              .join('');
+          }
+          if (emptyEl) emptyEl.hidden = Boolean(partnersEl?.children.length || projectsEl?.children.length);
+        } catch {
+          // Retain the placeholder entries on failure
+        }
+      }
+
+      syncCollaborationsFromCms();
+    </script>
+  </body>
+</html>
